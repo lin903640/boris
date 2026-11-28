@@ -1,0 +1,2887 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Супер Платформер - Mobile Edition</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            font-family: 'Arial', sans-serif;
+            overflow: hidden;
+            touch-action: none;
+        }
+        
+        .game-wrapper {
+            text-align: center;
+            position: relative;
+            width: 100%;
+            max-width: 1000px;
+        }
+        
+        canvas {
+            border: 4px solid #FFD700;
+            border-radius: 15px;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.6);
+            cursor: default;
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+        
+        .ui-panel {
+            color: white;
+            margin-top: 15px;
+            font-size: 16px;
+            background: rgba(0,0,0,0.5);
+            padding: 12px;
+            border-radius: 10px;
+            backdrop-filter: blur(5px);
+        }
+        
+        .controls {
+            color: #FFD700;
+            margin-top: 8px;
+            font-size: 13px;
+        }
+        
+        button {
+            background: linear-gradient(135deg, #ff6b6b, #ee5a6f);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            margin-top: 10px;
+            transition: transform 0.2s;
+            touch-action: manipulation;
+        }
+        
+        button:hover {
+            transform: scale(1.05);
+        }
+        
+        button:active {
+            transform: scale(0.95);
+        }
+        
+        .difficulty-btn {
+            margin: 5px;
+            padding: 10px 20px;
+            font-size: 14px;
+        }
+        
+        .hearts {
+            color: #ff4757;
+            font-size: 24px;
+            letter-spacing: 5px;
+        }
+        
+        .level-info {
+            color: #00FF00;
+            font-weight: bold;
+            font-size: 18px;
+        }
+        
+        .difficulty-selector {
+            display: none;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.9);
+            padding: 30px;
+            border-radius: 15px;
+            border: 3px solid #FFD700;
+            z-index: 100;
+            max-width: 90%;
+        }
+        
+        .difficulty-selector h2 {
+            color: #FFD700;
+            margin-bottom: 20px;
+            font-size: 24px;
+        }
+        
+        .difficulty-selector button {
+            display: block;
+            width: 100%;
+            max-width: 250px;
+            margin: 10px auto;
+        }
+        
+        .easy { background: linear-gradient(135deg, #4CAF50, #45a049); }
+        .normal { background: linear-gradient(135deg, #2196F3, #1976D2); }
+        .hard { background: linear-gradient(135deg, #FF9800, #F57C00); }
+        .hardcore { background: linear-gradient(135deg, #f44336, #d32f2f); }
+        
+        /* Мобильные контролы */
+        .mobile-controls {
+            display: none;
+            position: fixed;
+            bottom: 20px;
+            left: 0;
+            right: 0;
+            padding: 10px;
+            z-index: 50;
+            pointer-events: none;
+        }
+        
+        .control-group {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+        
+        .movement-controls {
+            display: flex;
+            gap: 10px;
+            pointer-events: auto;
+        }
+        
+        .action-controls {
+            display: flex;
+            gap: 10px;
+            pointer-events: auto;
+        }
+        
+        .control-btn {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            border: 3px solid rgba(255, 255, 255, 0.8);
+            color: white;
+            font-size: 24px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+            backdrop-filter: blur(5px);
+        }
+        
+        .control-btn:active {
+            background: rgba(255, 255, 255, 0.6);
+            transform: scale(0.9);
+        }
+        
+        .jump-btn {
+            width: 80px;
+            height: 80px;
+            background: rgba(255, 107, 107, 0.4);
+            border-color: rgba(255, 107, 107, 0.8);
+        }
+        
+        .shoot-btn {
+            width: 80px;
+            height: 80px;
+            background: rgba(0, 191, 255, 0.4);
+            border-color: rgba(0, 191, 255, 0.8);
+        }
+        
+        @media (max-width: 768px) {
+            .mobile-controls {
+                display: block;
+            }
+            
+            .ui-panel {
+                font-size: 14px;
+                padding: 8px;
+            }
+            
+            .hearts {
+                font-size: 20px;
+            }
+            
+            .level-info {
+                font-size: 16px;
+            }
+            
+            canvas {
+                border-width: 2px;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .control-btn {
+                width: 60px;
+                height: 60px;
+                font-size: 20px;
+            }
+            
+            .jump-btn, .shoot-btn {
+                width: 70px;
+                height: 70px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-wrapper">
+        <canvas id="gameCanvas" width="1000" height="700"></canvas>
+        <div class="ui-panel">
+            <div style="display: flex; justify-content: space-around; align-items: center; flex-wrap: wrap;">
+                <div>❤️ Жизни: <span class="hearts" id="hearts">❤️❤️❤️</span></div>
+                <div>🪙 Монеты: <span id="score">0</span></div>
+                <div>🎁 Подарки: <span id="gifts">0</span></div>
+                <div class="level-info">Уровень: <span id="level">1</span>/<span id="maxLevel">3</span></div>
+            </div>
+            <div class="controls">
+                WASD/Стрелки - Движение | Пробел - Прыжок | ЛКМ - Стрельба
+            </div>
+            <button onclick="showDifficultySelector()">🎮 Выбрать сложность</button>
+            <button onclick="restartGame()">🔄 Начать заново</button>
+        </div>
+        
+        <div class="difficulty-selector" id="difficultySelector">
+            <h2>Выберите сложность:</h2>
+            <button class="difficulty-btn easy" onclick="startWithDifficulty('easy')">🟢 Легкая (3 жизни)</button>
+            <button class="difficulty-btn normal" onclick="startWithDifficulty('normal')">🔵 Нормальная (3 жизни)</button>
+            <button class="difficulty-btn hard" onclick="startWithDifficulty('hard')">🟠 Сложная (2 жизни)</button>
+            <button class="difficulty-btn hardcore" onclick="startWithDifficulty('hardcore')">🔴 Хардкор (1 жизнь)</button>
+        </div>
+    </div>
+    
+    <!-- Мобильные контролы -->
+    <div class="mobile-controls">
+        <div class="control-group">
+            <div class="movement-controls">
+                <div class="control-btn" id="btnLeft">←</div>
+                <div class="control-btn" id="btnRight">→</div>
+            </div>
+            <div class="action-controls">
+                <div class="control-btn shoot-btn" id="btnShoot">🔵</div>
+                <div class="control-btn jump-btn" id="btnJump">↑</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        // Игровые переменные
+        let score = 0;
+        let lives = 3;
+        let gifts = 0;
+        let gameRunning = false;
+        let currentLevel = 1;
+        let maxLevels = 3;
+        let gameTime = 0;
+        let startTime = 0;
+        let waitingForStart = true;
+        let currentDifficulty = 'normal';
+        
+        // Камера
+        let camera = {
+            x: 0,
+            y: 0,
+            width: canvas.width,
+            height: canvas.height
+        };
+        
+        // Игрок
+        const player = {
+            x: 80,
+            y: 500,
+            width: 40,
+            height: 50,
+            velocityX: 0,
+            velocityY: 0,
+            speed: 6,
+            jumpPower: -14,
+            onGround: false,
+            facing: 'right',
+            invincible: false,
+            invincibleTime: 0
+        };
+        
+        // Физика
+        const gravity = 0.7;
+        const friction = 0.85;
+        
+        // Шарики (снаряды)
+        let balls = [];
+        
+        // Частицы для эффектов
+        let particles = [];
+        
+        // Облака для фона
+        const clouds = [
+            {x: 100, y: 80, size: 60},
+            {x: 300, y: 120, size: 80},
+            {x: 600, y: 60, size: 70},
+            {x: 850, y: 100, size: 90},
+            {x: 450, y: 150, size: 50}
+        ];
+        
+        // Уровни для каждой сложности
+        const difficultyLevels = {
+            easy: [
+                {
+                    width: 2000,
+                    platforms: [
+                        {x: 0, y: 650, width: 500, height: 50, type: 'ground'},
+                        {x: 600, y: 650, width: 400, height: 50, type: 'ground'},
+                        {x: 1100, y: 650, width: 400, height: 50, type: 'ground'},
+                        {x: 1600, y: 650, width: 400, height: 50, type: 'ground'},
+                        {x: 300, y: 550, width: 150, height: 25, type: 'brick'},
+                        {x: 700, y: 480, width: 150, height: 25, type: 'brick'},
+                        {x: 1200, y: 500, width: 150, height: 25, type: 'brick'},
+                        {x: 1700, y: 450, width: 150, height: 25, type: 'brick'}
+                    ],
+                    spikes: [],
+                    movingPlatforms: [],
+                    pipes: [{x: 450, y: 580, width: 60, height: 70}, {x: 1000, y: 580, width: 60, height: 70}],
+                    chests: [
+                        {x: 350, y: 520, width: 40, height: 30, opened: false, hasGift: true},
+                        {x: 1250, y: 470, width: 40, height: 30, opened: false, hasGift: true}
+                    ],
+                    secretPassages: [],
+                    goombas: [
+                        {x: 400, y: 610, width: 35, height: 35, velocityX: 1, minX: 350, maxX: 500, alive: true},
+                        {x: 800, y: 610, width: 35, height: 35, velocityX: -1, minX: 700, maxX: 900, alive: true}
+                    ],
+                    spikyEnemies: [],
+                    flyingEnemies: [],
+                    coins: [
+                        {x: 350, y: 520, collected: false},
+                        {x: 750, y: 450, collected: false},
+                        {x: 1250, y: 470, collected: false},
+                        {x: 1750, y: 420, collected: false}
+                    ],
+                    exitX: 1900,
+                    exitY: 400
+                },
+                {
+                    width: 2500,
+                    platforms: [
+                        {x: 0, y: 650, width: 400, height: 50, type: 'ground'},
+                        {x: 500, y: 650, width: 400, height: 50, type: 'ground'},
+                        {x: 1000, y: 650, width: 400, height: 50, type: 'ground'},
+                        {x: 1500, y: 650, width: 500, height: 50, type: 'ground'},
+                        {x: 2100, y: 650, width: 400, height: 50, type: 'ground'},
+                        {x: 250, y: 550, width: 120, height: 25, type: 'brick'},
+                        {x: 600, y: 480, width: 120, height: 25, type: 'brick'},
+                        {x: 1100, y: 500, width: 120, height: 25, type: 'brick'},
+                        {x: 1600, y: 450, width: 120, height: 25, type: 'brick'},
+                        {x: 2200, y: 400, width: 120, height: 25, type: 'brick'}
+                    ],
+                    spikes: [],
+                    movingPlatforms: [{x: 450, y: 520, width: 100, height: 20, minX: 400, maxX: 550, velocityX: 1}],
+                    pipes: [{x: 350, y: 580, width: 60, height: 70}, {x: 900, y: 580, width: 60, height: 70}, {x: 1400, y: 580, width: 60, height: 70}],
+                    chests: [
+                        {x: 300, y: 520, width: 40, height: 30, opened: false, hasGift: true},
+                        {x: 1150, y: 470, width: 40, height: 30, opened: false, hasGift: true},
+                        {x: 2250, y: 370, width: 40, height: 30, opened: false, hasGift: true}
+                    ],
+                    secretPassages: [],
+                    goombas: [
+                        {x: 300, y: 610, width: 35, height: 35, velocityX: 1, minX: 250, maxX: 400, alive: true},
+                        {x: 700, y: 610, width: 35, height: 35, velocityX: -1, minX: 600, maxX: 800, alive: true},
+                        {x: 1200, y: 610, width: 35, height: 35, velocityX: 1, minX: 1100, maxX: 1300, alive: true}
+                    ],
+                    spikyEnemies: [{x: 550, y: 615, width: 30, height: 35, velocityX: 0.8, minX: 520, maxX: 580, alive: true}],
+                    flyingEnemies: [],
+                    coins: [
+                        {x: 300, y: 520, collected: false},
+                        {x: 650, y: 450, collected: false},
+                        {x: 1150, y: 470, collected: false},
+                        {x: 1650, y: 420, collected: false},
+                        {x: 2250, y: 370, collected: false}
+                    ],
+                    exitX: 2400,
+                    exitY: 350
+                },
+                {
+                    width: 3000,
+                    platforms: [
+                        {x: 0, y: 650, width: 400, height: 50, type: 'ground'},
+                        {x: 500, y: 650, width: 400, height: 50, type: 'ground'},
+                        {x: 1000, y: 650, width: 400, height: 50, type: 'ground'},
+                        {x: 1500, y: 650, width: 400, height: 50, type: 'ground'},
+                        {x: 2000, y: 650, width: 500, height: 50, type: 'ground'},
+                        {x: 2600, y: 650, width: 400, height: 50, type: 'ground'},
+                        {x: 300, y: 550, width: 120, height: 25, type: 'brick'},
+                        {x: 700, y: 480, width: 120, height: 25, type: 'brick'},
+                        {x: 1200, y: 500, width: 120, height: 25, type: 'brick'},
+                        {x: 1700, y: 450, width: 120, height: 25, type: 'brick'},
+                        {x: 2200, y: 400, width: 120, height: 25, type: 'brick'},
+                        {x: 2700, y: 350, width: 120, height: 25, type: 'brick'}
+                    ],
+                    spikes: [{x: 420, y: 635, width: 60, height: 15}, {x: 920, y: 635, width: 60, height: 15}],
+                    movingPlatforms: [
+                        {x: 450, y: 520, width: 100, height: 20, minX: 400, maxX: 550, velocityX: 1},
+                        {x: 1050, y: 450, width: 100, height: 20, minX: 1000, maxX: 1150, velocityX: -1}
+                    ],
+                    pipes: [{x: 350, y: 580, width: 60, height: 70}, {x: 900, y: 580, width: 60, height: 70}, {x: 1400, y: 580, width: 60, height: 70}, {x: 1900, y: 580, width: 60, height: 70}],
+                    chests: [
+                        {x: 350, y: 520, width: 40, height: 30, opened: false, hasGift: true},
+                        {x: 1250, y: 470, width: 40, height: 30, opened: false, hasGift: true},
+                        {x: 2250, y: 370, width: 40, height: 30, opened: false, hasGift: true},
+                        {x: 2750, y: 320, width: 40, height: 30, opened: false, hasGift: true}
+                    ],
+                    secretPassages: [],
+                    goombas: [
+                        {x: 300, y: 610, width: 35, height: 35, velocityX: 1, minX: 250, maxX: 400, alive: true},
+                        {x: 700, y: 610, width: 35, height: 35, velocityX: -1, minX: 600, maxX: 800, alive: true},
+                        {x: 1200, y: 610, width: 35, height: 35, velocityX: 1, minX: 1100, maxX: 1300, alive: true},
+                        {x: 1700, y: 610, width: 35, height: 35, velocityX: -1, minX: 1600, maxX: 1800, alive: true}
+                    ],
+                    spikyEnemies: [
+                        {x: 550, y: 615, width: 30, height: 35, velocityX: 0.8, minX: 520, maxX: 580, alive: true},
+                        {x: 1050, y: 615, width: 30, height: 35, velocityX: -0.8, minX: 1020, maxX: 1080, alive: true}
+                    ],
+                    flyingEnemies: [{x: 500, y: 350, width: 35, height: 30, velocityX: 1, minX: 450, maxX: 600, alive: true}],
+                    coins: [
+                        {x: 350, y: 520, collected: false},
+                        {x: 750, y: 450, collected: false},
+                        {x: 1250, y: 470, collected: false},
+                        {x: 1750, y: 420, collected: false},
+                        {x: 2250, y: 370, collected: false},
+                        {x: 2750, y: 320, collected: false}
+                    ],
+                    exitX: 2900,
+                    exitY: 300
+                }
+            ],
+            normal: [
+                {
+                    width: 3000,
+                    platforms: [
+                        {x: 0, y: 650, width: 400, height: 50, type: 'ground'},
+                        {x: 500, y: 650, width: 300, height: 50, type: 'ground'},
+                        {x: 900, y: 650, width: 400, height: 50, type: 'ground'},
+                        {x: 1400, y: 650, width: 500, height: 50, type: 'ground'},
+                        {x: 2000, y: 650, width: 400, height: 50, type: 'ground'},
+                        {x: 2500, y: 650, width: 500, height: 50, type: 'ground'},
+                        {x: 250, y: 550, width: 150, height: 25, type: 'brick'},
+                        {x: 550, y: 480, width: 120, height: 25, type: 'brick'},
+                        {x: 800, y: 420, width: 150, height: 25, type: 'brick'},
+                        {x: 1100, y: 500, width: 180, height: 25, type: 'brick'},
+                        {x: 1500, y: 400, width: 150, height: 25, type: 'brick'},
+                        {x: 1800, y: 350, width: 200, height: 25, type: 'brick'},
+                        {x: 2200, y: 450, width: 150, height: 25, type: 'brick'},
+                        {x: 2600, y: 400, width: 180, height: 25, type: 'brick'}
+                    ],
+                    spikes: [{x: 420, y: 635, width: 60, height: 15}, {x: 820, y: 635, width: 60, height: 15}, {x: 1320, y: 635, width: 60, height: 15}],
+                    movingPlatforms: [
+                        {x: 650, y: 520, width: 100, height: 20, minX: 600, maxX: 750, velocityX: 1.5},
+                        {x: 1300, y: 450, width: 100, height: 20, minX: 1250, maxX: 1400, velocityX: -1.2}
+                    ],
+                    pipes: [{x: 350, y: 580, width: 60, height: 70}, {x: 1200, y: 580, width: 60, height: 70}, {x: 1800, y: 580, width: 60, height: 70}],
+                    chests: [
+                        {x: 300, y: 520, width: 40, height: 30, opened: false, hasGift: true},
+                        {x: 850, y: 390, width: 40, height: 30, opened: false, hasGift: true},
+                        {x: 1550, y: 370, width: 40, height: 30, opened: false, hasGift: true},
+                        {x: 2250, y: 420, width: 40, height: 30, opened: false, hasGift: true}
+                    ],
+                    secretPassages: [
+                        {x: 500, y: 520, width: 80, height: 10, revealed: false},
+                        {x: 1400, y: 450, width: 100, height: 10, revealed: false}
+                    ],
+                    goombas: [
+                        {x: 320, y: 610, width: 35, height: 35, velocityX: 1.5, minX: 280, maxX: 420, alive: true},
+                        {x: 600, y: 610, width: 35, height: 35, velocityX: -1.2, minX: 500, maxX: 700, alive: true},
+                        {x: 950, y: 610, width: 35, height: 35, velocityX: 1.8, minX: 900, maxX: 1100, alive: true},
+                        {x: 1500, y: 610, width: 35, height: 35, velocityX: -1.5, minX: 1400, maxX: 1600, alive: true},
+                        {x: 2100, y: 610, width: 35, height: 35, velocityX: 1.5, minX: 2000, maxX: 2200, alive: true}
+                    ],
+                    spikyEnemies: [
+                        {x: 450, y: 615, width: 30, height: 35, velocityX: 1, minX: 420, maxX: 480, alive: true},
+                        {x: 1150, y: 615, width: 30, height: 35, velocityX: -1.2, minX: 1100, maxX: 1200, alive: true},
+                        {x: 1650, y: 615, width: 30, height: 35, velocityX: 1.5, minX: 1600, maxX: 1750, alive: true}
+                    ],
+                    flyingEnemies: [
+                        {x: 400, y: 350, width: 35, height: 30, velocityX: 1.5, minX: 350, maxX: 500, alive: true},
+                        {x: 1000, y: 300, width: 35, height: 30, velocityX: -1.2, minX: 900, maxX: 1100, alive: true}
+                    ],
+                    coins: [
+                        {x: 300, y: 520, collected: false},
+                        {x: 340, y: 520, collected: false},
+                        {x: 600, y: 450, collected: false},
+                        {x: 850, y: 390, collected: false},
+                        {x: 890, y: 390, collected: false},
+                        {x: 1150, y: 470, collected: false},
+                        {x: 1550, y: 370, collected: false},
+                        {x: 1590, y: 370, collected: false},
+                        {x: 1900, y: 320, collected: false},
+                        {x: 2250, y: 420, collected: false},
+                        {x: 2650, y: 370, collected: false}
+                    ],
+                    exitX: 2900,
+                    exitY: 400
+                },
+                {
+                    width: 3500,
+                    platforms: [
+                        {x: 0, y: 650, width: 300, height: 50, type: 'ground'},
+                        {x: 400, y: 650, width: 250, height: 50, type: 'ground'},
+                        {x: 750, y: 650, width: 300, height: 50, type: 'ground'},
+                        {x: 1150, y: 650, width: 350, height: 50, type: 'ground'},
+                        {x: 1600, y: 650, width: 400, height: 50, type: 'ground'},
+                        {x: 2100, y: 650, width: 350, height: 50, type: 'ground'},
+                        {x: 2550, y: 650, width: 400, height: 50, type: 'ground'},
+                        {x: 3050, y: 650, width: 450, height: 50, type: 'ground'},
+                        {x: 200, y: 550, width: 120, height: 25, type: 'brick'},
+                        {x: 450, y: 480, width: 130, height: 25, type: 'brick'},
+                        {x: 700, y: 420, width: 140, height: 25, type: 'brick'},
+                        {x: 950, y: 500, width: 150, height: 25, type: 'brick'},
+                        {x: 1250, y: 380, width: 160, height: 25, type: 'brick'},
+                        {x: 1500, y: 450, width: 140, height: 25, type: 'brick'},
+                        {x: 1750, y: 350, width: 170, height: 25, type: 'brick'},
+                        {x: 2000, y: 420, width: 150, height: 25, type: 'brick'},
+                        {x: 2250, y: 300, width: 180, height: 25, type: 'brick'},
+                        {x: 2600, y: 380, width: 160, height: 25, type: 'brick'},
+                        {x: 2850, y: 250, width: 170, height: 25, type: 'brick'},
+                        {x: 3150, y: 350, width: 150, height: 25, type: 'brick'},
+                        {x: 3400, y: 280, width: 100, height: 25, type: 'brick'}
+                    ],
+                    lava: [
+                        {x: 320, y: 670, width: 60, height: 30},
+                        {x: 670, y: 670, width: 60, height: 30},
+                        {x: 1070, y: 670, width: 60, height: 30},
+                        {x: 1520, y: 670, width: 60, height: 30},
+                        {x: 2020, y: 670, width: 60, height: 30},
+                        {x: 2470, y: 670, width: 60, height: 30}
+                    ],
+                    spikes: [
+                        {x: 350, y: 635, width: 40, height: 15},
+                        {x: 700, y: 635, width: 40, height: 15},
+                        {x: 1100, y: 635, width: 40, height: 15},
+                        {x: 1550, y: 635, width: 40, height: 15},
+                        {x: 2050, y: 635, width: 40, height: 15},
+                        {x: 2500, y: 635, width: 40, height: 15},
+                        {x: 500, y: 465, width: 40, height: 15},
+                        {x: 1300, y: 365, width: 40, height: 15}
+                    ],
+                    movingPlatforms: [
+                        {x: 550, y: 520, width: 100, height: 20, minX: 500, maxX: 650, velocityX: 1.5},
+                        {x: 1050, y: 450, width: 100, height: 20, minX: 1000, maxX: 1150, velocityX: -1.2},
+                        {x: 1650, y: 400, width: 100, height: 20, minX: 1600, maxX: 1750, velocityX: 1},
+                        {x: 2150, y: 350, width: 100, height: 20, minX: 2100, maxX: 2250, velocityX: -1.5}
+                    ],
+                    pipes: [
+                        {x: 300, y: 580, width: 60, height: 70},
+                        {x: 800, y: 580, width: 60, height: 70},
+                        {x: 1300, y: 580, width: 60, height: 70},
+                        {x: 1800, y: 580, width: 60, height: 70},
+                        {x: 2300, y: 580, width: 60, height: 70},
+                        {x: 2800, y: 580, width: 60, height: 70}
+                    ],
+                    chests: [
+                        {x: 250, y: 520, width: 40, height: 30, opened: false, hasGift: true},
+                        {x: 750, y: 390, width: 40, height: 30, opened: false, hasGift: true},
+                        {x: 1300, y: 350, width: 40, height: 30, opened: false, hasGift: true},
+                        {x: 1800, y: 320, width: 40, height: 30, opened: false, hasGift: true},
+                        {x: 2300, y: 270, width: 40, height: 30, opened: false, hasGift: true},
+                        {x: 2900, y: 220, width: 40, height: 30, opened: false, hasGift: true}
+                    ],
+                    secretPassages: [
+                        {x: 400, y: 450, width: 100, height: 10, revealed: false},
+                        {x: 900, y: 420, width: 120, height: 10, revealed: false},
+                        {x: 1400, y: 380, width: 110, height: 10, revealed: false},
+                        {x: 1900, y: 350, width: 130, height: 10, revealed: false}
+                    ],
+                    goombas: [
+                        {x: 250, y: 610, width: 35, height: 35, velocityX: 1.8, minX: 200, maxX: 300, alive: true},
+                        {x: 500, y: 610, width: 35, height: 35, velocityX: -1.5, minX: 450, maxX: 600, alive: true},
+                        {x: 800, y: 610, width: 35, height: 35, velocityX: 1.5, minX: 750, maxX: 950, alive: true},
+                        {x: 1200, y: 610, width: 35, height: 35, velocityX: -2, minX: 1150, maxX: 1350, alive: true},
+                        {x: 1650, y: 610, width: 35, height: 35, velocityX: 1.8, minX: 1600, maxX: 1800, alive: true},
+                        {x: 2150, y: 610, width: 35, height: 35, velocityX: -1.5, minX: 2100, maxX: 2300, alive: true},
+                        {x: 2600, y: 610, width: 35, height: 35, velocityX: 2, minX: 2550, maxX: 2750, alive: true},
+                        {x: 3100, y: 610, width: 35, height: 35, velocityX: -1.8, minX: 3050, maxX: 3250, alive: true},
+                        {x: 500, y: 440, width: 35, height: 35, velocityX: 1, minX: 450, maxX: 580, alive: true},
+                        {x: 1000, y: 460, width: 35, height: 35, velocityX: -1.3, minX: 950, maxX: 1100, alive: true},
+                        {x: 1550, y: 410, width: 35, height: 35, velocityX: 1.2, minX: 1500, maxX: 1640, alive: true},
+                        {x: 2050, y: 380, width: 35, height: 35, velocityX: -1.5, minX: 2000, maxX: 2150, alive: true},
+                        {x: 2650, y: 340, width: 35, height: 35, velocityX: 1.5, minX: 2600, maxX: 2760, alive: true},
+                        {x: 3200, y: 310, width: 35, height: 35, velocityX: -1, minX: 3150, maxX: 3300, alive: true}
+                    ],
+                    spikyEnemies: [
+                        {x: 380, y: 615, width: 30, height: 35, velocityX: 1.2, minX: 350, maxX: 420, alive: true},
+                        {x: 700, y: 615, width: 30, height: 35, velocityX: -1.5, minX: 670, maxX: 730, alive: true},
+                        {x: 1100, y: 615, width: 30, height: 35, velocityX: 1.8, minX: 1070, maxX: 1130, alive: true},
+                        {x: 1550, y: 615, width: 30, height: 35, velocityX: -1.2, minX: 1520, maxX: 1580, alive: true},
+                        {x: 2050, y: 615, width: 30, height: 35, velocityX: 1.5, minX: 2020, maxX: 2080, alive: true},
+                        {x: 2500, y: 615, width: 30, height: 35, velocityX: -1.8, minX: 2470, maxX: 2530, alive: true},
+                        {x: 3000, y: 615, width: 30, height: 35, velocityX: 2, minX: 2970, maxX: 3030, alive: true},
+                        {x: 550, y: 445, width: 30, height: 35, velocityX: 0.8, minX: 500, maxX: 580, alive: true},
+                        {x: 1350, y: 345, width: 30, height: 35, velocityX: -1, minX: 1300, maxX: 1410, alive: true},
+                        {x: 2350, y: 265, width: 30, height: 35, velocityX: 1.2, minX: 2300, maxX: 2410, alive: true}
+                    ],
+                    flyingEnemies: [
+                        {x: 350, y: 350, width: 35, height: 30, velocityX: 1.5, minX: 300, maxX: 450, alive: true},
+                        {x: 850, y: 300, width: 35, height: 30, velocityX: -1.2, minX: 800, maxX: 950, alive: true},
+                        {x: 1350, y: 280, width: 35, height: 30, velocityX: 1, minX: 1300, maxX: 1450, alive: true},
+                        {x: 1850, y: 320, width: 35, height: 30, velocityX: -1.5, minX: 1800, maxX: 1950, alive: true},
+                        {x: 2350, y: 250, width: 35, height: 30, velocityX: 1.8, minX: 2300, maxX: 2450, alive: true},
+                        {x: 2850, y: 280, width: 35, height: 30, velocityX: -1.2, minX: 2800, maxX: 2950, alive: true},
+                        {x: 3300, y: 220, width: 35, height: 30, velocityX: 1.5, minX: 3250, maxX: 3400, alive: true}
+                    ],
+                    coins: [
+                        {x: 250, y: 520, collected: false},
+                        {x: 290, y: 520, collected: false},
+                        {x: 450, y: 450, collected: false},
+                        {x: 700, y: 390, collected: false},
+                        {x: 740, y: 390, collected: false},
+                        {x: 950, y: 470, collected: false},
+                        {x: 1200, y: 350, collected: false},
+                        {x: 1240, y: 350, collected: false},
+                        {x: 1450, y: 420, collected: false},
+                        {x: 1750, y: 320, collected: false},
+                        {x: 1790, y: 320, collected: false},
+                        {x: 2000, y: 250, collected: false},
+                        {x: 2250, y: 370, collected: false},
+                        {x: 2290, y: 370, collected: false},
+                        {x: 2450, y: 270, collected: false}
+                    ],
+                    exitX: 3450,
+                    exitY: 230
+                },
+                {
+                    width: 4000,
+                    platforms: [
+                        {x: 0, y: 650, width: 250, height: 50, type: 'ground'},
+                        {x: 350, y: 650, width: 200, height: 50, type: 'ground'},
+                        {x: 650, y: 650, width: 250, height: 50, type: 'ground'},
+                        {x: 1000, y: 650, width: 300, height: 50, type: 'ground'},
+                        {x: 1400, y: 650, width: 350, height: 50, type: 'ground'},
+                        {x: 1850, y: 650, width: 300, height: 50, type: 'ground'},
+                        {x: 2250, y: 650, width: 350, height: 50, type: 'ground'},
+                        {x: 2700, y: 650, width: 400, height: 50, type: 'ground'},
+                        {x: 3200, y: 650, width: 350, height: 50, type: 'ground'},
+                        {x: 3650, y: 650, width: 350, height: 50, type: 'ground'},
+                        {x: 150, y: 550, width: 100, height: 25, type: 'brick'},
+                        {x: 300, y: 480, width: 120, height: 25, type: 'brick'},
+                        {x: 500, y: 420, width: 130, height: 25, type: 'brick'},
+                        {x: 700, y: 500, width: 140, height: 25, type: 'brick'},
+                        {x: 900, y: 380, width: 150, height: 25, type: 'brick'},
+                        {x: 1150, y: 450, width: 160, height: 25, type: 'brick'},
+                        {x: 1400, y: 350, width: 140, height: 25, type: 'brick'},
+                        {x: 1650, y: 420, width: 170, height: 25, type: 'brick'},
+                        {x: 1900, y: 300, width: 150, height: 25, type: 'brick'},
+                        {x: 2150, y: 380, width: 180, height: 25, type: 'brick'},
+                        {x: 2400, y: 250, width: 160, height: 25, type: 'brick'},
+                        {x: 2700, y: 350, width: 170, height: 25, type: 'brick'},
+                        {x: 2950, y: 280, width: 150, height: 25, type: 'brick'},
+                        {x: 3250, y: 350, width: 180, height: 25, type: 'brick'},
+                        {x: 3500, y: 220, width: 160, height: 25, type: 'brick'},
+                        {x: 3750, y: 300, width: 150, height: 25, type: 'brick'},
+                        {x: 3950, y: 250, width: 50, height: 25, type: 'brick'}
+                    ],
+                    spikes: [
+                        {x: 270, y: 635, width: 60, height: 15},
+                        {x: 570, y: 635, width: 60, height: 15},
+                        {x: 920, y: 635, width: 60, height: 15},
+                        {x: 1320, y: 635, width: 60, height: 15},
+                        {x: 1770, y: 635, width: 60, height: 15},
+                        {x: 2170, y: 635, width: 60, height: 15},
+                        {x: 2620, y: 635, width: 60, height: 15},
+                        {x: 3120, y: 635, width: 60, height: 15},
+                        {x: 3570, y: 635, width: 60, height: 15},
+                        {x: 350, y: 465, width: 30, height: 15},
+                        {x: 950, y: 365, width: 30, height: 15},
+                        {x: 1450, y: 335, width: 30, height: 15},
+                        {x: 1950, y: 285, width: 30, height: 15},
+                        {x: 2450, y: 235, width: 30, height: 15},
+                        {x: 3000, y: 265, width: 30, height: 15},
+                        {x: 3550, y: 205, width: 30, height: 15}
+                    ],
+                    movingPlatforms: [
+                        {x: 450, y: 520, width: 100, height: 20, minX: 400, maxX: 550, velocityX: 1.5},
+                        {x: 800, y: 450, width: 100, height: 20, minX: 750, maxX: 900, velocityX: -1.2},
+                        {x: 1250, y: 400, width: 100, height: 20, minX: 1200, maxX: 1350, velocityX: 1},
+                        {x: 1750, y: 350, width: 100, height: 20, minX: 1700, maxX: 1850, velocityX: -1.5},
+                        {x: 2200, y: 420, width: 100, height: 20, minX: 2150, maxX: 2300, velocityX: 1.2},
+                        {x: 2600, y: 300, width: 100, height: 20, minX: 2550, maxX: 2700, velocityX: -1},
+                        {x: 3100, y: 380, width: 100, height: 20, minX: 3050, maxX: 3200, velocityX: 1.5},
+                        {x: 3600, y: 250, width: 100, height: 20, minX: 3550, maxX: 3700, velocityX: -1.2}
+                    ],
+                    pipes: [
+                        {x: 200, y: 580, width: 60, height: 70},
+                        {x: 600, y: 580, width: 60, height: 70},
+                        {x: 1050, y: 580, width: 60, height: 70},
+                        {x: 1500, y: 580, width: 60, height: 70},
+                        {x: 1950, y: 580, width: 60, height: 70},
+                        {x: 2400, y: 580, width: 60, height: 70},
+                        {x: 2850, y: 580, width: 60, height: 70},
+                        {x: 3350, y: 580, width: 60, height: 70},
+                        {x: 3800, y: 580, width: 60, height: 70}
+                    ],
+                    chests: [
+                        {x: 200, y: 520, width: 40, height: 30, opened: false, hasGift: true},
+                        {x: 550, y: 390, width: 40, height: 30, opened: false, hasGift: true},
+                        {x: 950, y: 350, width: 40, height: 30, opened: false, hasGift: true},
+                        {x: 1450, y: 320, width: 40, height: 30, opened: false, hasGift: true},
+                        {x: 1950, y: 270, width: 40, height: 30, opened: false, hasGift: true},
+                        {x: 2450, y: 220, width: 40, height: 30, opened: false, hasGift: true},
+                        {x: 3000, y: 250, width: 40, height: 30, opened: false, hasGift: true},
+                        {x: 3550, y: 190, width: 40, height: 30, opened: false, hasGift: true},
+                        {x: 3980, y: 220, width: 40, height: 30, opened: false, hasGift: true}
+                    ],
+                    secretPassages: [
+                        {x: 300, y: 450, width: 100, height: 10, revealed: false},
+                        {x: 700, y: 420, width: 120, height: 10, revealed: false},
+                        {x: 1100, y: 380, width: 110, height: 10, revealed: false},
+                        {x: 1550, y: 350, width: 130, height: 10, revealed: false},
+                        {x: 2050, y: 320, width: 100, height: 10, revealed: false},
+                        {x: 2550, y: 280, width: 120, height: 10, revealed: false},
+                        {x: 3100, y: 250, width: 110, height: 10, revealed: false},
+                        {x: 3650, y: 220, width: 100, height: 10, revealed: false}
+                    ],
+                    goombas: [
+                        {x: 200, y: 610, width: 35, height: 35, velocityX: 2, minX: 150, maxX: 250, alive: true},
+                        {x: 400, y: 610, width: 35, height: 35, velocityX: -1.8, minX: 350, maxX: 500, alive: true},
+                        {x: 700, y: 610, width: 35, height: 35, velocityX: 1.5, minX: 650, maxX: 850, alive: true},
+                        {x: 1050, y: 610, width: 35, height: 35, velocityX: -2, minX: 1000, maxX: 1200, alive: true},
+                        {x: 1450, y: 610, width: 35, height: 35, velocityX: 1.8, minX: 1400, maxX: 1600, alive: true},
+                        {x: 1900, y: 610, width: 35, height: 35, velocityX: -1.5, minX: 1850, maxX: 2050, alive: true},
+                        {x: 2300, y: 610, width: 35, height: 35, velocityX: 2, minX: 2250, maxX: 2450, alive: true},
+                        {x: 2750, y: 610, width: 35, height: 35, velocityX: -1.8, minX: 2700, maxX: 2900, alive: true},
+                        {x: 3250, y: 610, width: 35, height: 35, velocityX: 1.5, minX: 3200, maxX: 3400, alive: true},
+                        {x: 3700, y: 610, width: 35, height: 35, velocityX: -2, minX: 3650, maxX: 3850, alive: true},
+                        {x: 350, y: 440, width: 35, height: 35, velocityX: 1.2, minX: 300, maxX: 420, alive: true},
+                        {x: 750, y: 460, width: 35, height: 35, velocityX: -1.5, minX: 700, maxX: 840, alive: true},
+                        {x: 1200, y: 410, width: 35, height: 35, velocityX: 1.3, minX: 1150, maxX: 1310, alive: true},
+                        {x: 1700, y: 380, width: 35, height: 35, velocityX: -1.2, minX: 1650, maxX: 1820, alive: true},
+                        {x: 2200, y: 340, width: 35, height: 35, velocityX: 1.5, minX: 2150, maxX: 2330, alive: true},
+                        {x: 2750, y: 310, width: 35, height: 35, velocityX: -1, minX: 2700, maxX: 2870, alive: true},
+                        {x: 3300, y: 310, width: 35, height: 35, velocityX: 1.8, minX: 3250, maxX: 3430, alive: true},
+                        {x: 3800, y: 260, width: 35, height: 35, velocityX: -1.5, minX: 3750, maxX: 3900, alive: true}
+                    ],
+                    spikyEnemies: [
+                        {x: 300, y: 615, width: 30, height: 35, velocityX: 1.5, minX: 270, maxX: 330, alive: true},
+                        {x: 600, y: 615, width: 30, height: 35, velocityX: -1.8, minX: 570, maxX: 630, alive: true},
+                        {x: 950, y: 615, width: 30, height: 35, velocityX: 2, minX: 920, maxX: 980, alive: true},
+                        {x: 1350, y: 615, width: 30, height: 35, velocityX: -1.5, minX: 1320, maxX: 1380, alive: true},
+                        {x: 1800, y: 615, width: 30, height: 35, velocityX: 1.8, minX: 1770, maxX: 1830, alive: true},
+                        {x: 2250, y: 615, width: 30, height: 35, velocityX: -2, minX: 2220, maxX: 2280, alive: true},
+                        {x: 2700, y: 615, width: 30, height: 35, velocityX: 1.5, minX: 2670, maxX: 2730, alive: true},
+                        {x: 3200, y: 615, width: 30, height: 35, velocityX: -1.8, minX: 3170, maxX: 3230, alive: true},
+                        {x: 3700, y: 615, width: 30, height: 35, velocityX: 2, minX: 3670, maxX: 3730, alive: true},
+                        {x: 400, y: 445, width: 30, height: 35, velocityX: 1, minX: 350, maxX: 420, alive: true},
+                        {x: 1000, y: 345, width: 30, height: 35, velocityX: -1.2, minX: 950, maxX: 1050, alive: true},
+                        {x: 1500, y: 315, width: 30, height: 35, velocityX: 1.5, minX: 1450, maxX: 1550, alive: true},
+                        {x: 2000, y: 265, width: 30, height: 35, velocityX: -1, minX: 1950, maxX: 2050, alive: true},
+                        {x: 2500, y: 215, width: 30, height: 35, velocityX: 1.3, minX: 2450, maxX: 2550, alive: true},
+                        {x: 3050, y: 245, width: 30, height: 35, velocityX: -1.5, minX: 3000, maxX: 3100, alive: true},
+                        {x: 3600, y: 185, width: 30, height: 35, velocityX: 1.2, minX: 3550, maxX: 3650, alive: true}
+                    ],
+                    flyingEnemies: [
+                        {x: 300, y: 350, width: 35, height: 30, velocityX: 1.5, minX: 250, maxX: 400, alive: true},
+                        {x: 700, y: 300, width: 35, height: 30, velocityX: -1.2, minX: 650, maxX: 800, alive: true},
+                        {x: 1100, y: 280, width: 35, height: 30, velocityX: 1, minX: 1050, maxX: 1200, alive: true},
+                        {x: 1500, y: 320, width: 35, height: 30, velocityX: -1.5, minX: 1450, maxX: 1600, alive: true},
+                        {x: 1900, y: 250, width: 35, height: 30, velocityX: 1.8, minX: 1850, maxX: 2000, alive: true},
+                        {x: 2300, y: 280, width: 35, height: 30, velocityX: -1.2, minX: 2250, maxX: 2400, alive: true},
+                        {x: 2700, y: 220, width: 35, height: 30, velocityX: 1.5, minX: 2650, maxX: 2800, alive: true},
+                        {x: 3100, y: 250, width: 35, height: 30, velocityX: -1.8, minX: 3050, maxX: 3200, alive: true},
+                        {x: 3500, y: 180, width: 35, height: 30, velocityX: 1.2, minX: 3450, maxX: 3600, alive: true},
+                        {x: 3900, y: 200, width: 35, height: 30, velocityX: -1.5, minX: 3850, maxX: 3950, alive: true}
+                    ],
+                    coins: [
+                        {x: 200, y: 520, collected: false},
+                        {x: 240, y: 520, collected: false},
+                        {x: 350, y: 450, collected: false},
+                        {x: 550, y: 390, collected: false},
+                        {x: 590, y: 390, collected: false},
+                        {x: 750, y: 470, collected: false},
+                        {x: 950, y: 350, collected: false},
+                        {x: 990, y: 350, collected: false},
+                        {x: 1200, y: 420, collected: false},
+                        {x: 1450, y: 320, collected: false},
+                        {x: 1490, y: 320, collected: false},
+                        {x: 1700, y: 390, collected: false},
+                        {x: 1950, y: 270, collected: false},
+                        {x: 1990, y: 270, collected: false},
+                        {x: 2200, y: 350, collected: false},
+                        {x: 2450, y: 220, collected: false},
+                        {x: 2490, y: 220, collected: false},
+                        {x: 2750, y: 320, collected: false},
+                        {x: 3000, y: 250, collected: false},
+                        {x: 3040, y: 250, collected: false},
+                        {x: 3300, y: 320, collected: false},
+                        {x: 3550, y: 190, collected: false},
+                        {x: 3590, y: 190, collected: false},
+                        {x: 3800, y: 270, collected: false},
+                        {x: 3980, y: 220, collected: false}
+                    ],
+                    exitX: 3980,
+                    exitY: 200
+                }
+            ],
+            hard: [
+                {
+                    width: 4500,
+                    platforms: [
+                        {x: 0, y: 650, width: 200, height: 50, type: 'ground'},
+                        {x: 300, y: 650, width: 200, height: 50, type: 'ground'},
+                        {x: 600, y: 650, width: 250, height: 50, type: 'ground'},
+                        {x: 950, y: 650, width: 300, height: 50, type: 'ground'},
+                        {x: 1350, y: 650, width: 350, height: 50, type: 'ground'},
+                        {x: 1800, y: 650, width: 300, height: 50, type: 'ground'},
+                        {x: 2200, y: 650, width: 350, height: 50, type: 'ground'},
+                        {x: 2650, y: 650, width: 400, height: 50, type: 'ground'},
+                        {x: 3150, y: 650, width: 350, height: 50, type: 'ground'},
+                        {x: 3600, y: 650, width: 400, height: 50, type: 'ground'},
+                        {x: 4100, y: 650, width: 400, height: 50, type: 'ground'},
+                        {x: 150, y: 550, width: 100, height: 25, type: 'brick'},
+                        {x: 350, y: 480, width: 120, height: 25, type: 'brick'},
+                        {x: 550, y: 420, width: 130, height: 25, type: 'brick'},
+                        {x: 750, y: 500, width: 140, height: 25, type: 'brick'},
+                        {x: 950, y: 380, width: 150, height: 25, type: 'brick'},
+                        {x: 1200, y: 450, width: 160, height: 25, type: 'brick'},
+                        {x: 1450, y: 350, width: 140, height: 25, type: 'brick'},
+                        {x: 1700, y: 420, width: 170, height: 25, type: 'brick'},
+                        {x: 1950, y: 300, width: 150, height: 25, type: 'brick'},
+                        {x: 2200, y: 380, width: 180, height: 25, type: 'brick'},
+                        {x: 2450, y: 250, width: 160, height: 25, type: 'brick'},
+                        {x: 2700, y: 350, width: 170, height: 25, type: 'brick'},
+                        {x: 2950, y: 280, width: 150, height: 25, type: 'brick'},
+                        {x: 3250, y: 350, width: 180, height: 25, type: 'brick'},
+                        {x: 3500, y: 220, width: 160, height: 25, type: 'brick'},
+                        {x: 3750, y: 300, width: 170, height: 25, type: 'brick'},
+                        {x: 4000, y: 250, width: 150, height: 25, type: 'brick'},
+                        {x: 4250, y: 320, width: 160, height: 25, type: 'brick'},
+                        {x: 4450, y: 280, width: 50, height: 25, type: 'brick'}
+                    ],
+                    lava: [
+                        {x: 220, y: 670, width: 60, height: 30},
+                        {x: 520, y: 670, width: 60, height: 30},
+                        {x: 870, y: 670, width: 60, height: 30},
+                        {x: 1270, y: 670, width: 60, height: 30},
+                        {x: 1720, y: 670, width: 60, height: 30},
+                        {x: 2120, y: 670, width: 60, height: 30},
+                        {x: 2570, y: 670, width: 60, height: 30},
+                        {x: 3070, y: 670, width: 60, height: 30},
+                        {x: 3520, y: 670, width: 60, height: 30},
+                        {x: 4020, y: 670, width: 60, height: 30}
+                    ],
+                    spikes: [
+                        {x: 220, y: 635, width: 60, height: 15},
+                        {x: 520, y: 635, width: 60, height: 15},
+                        {x: 870, y: 635, width: 60, height: 15},
+                        {x: 1270, y: 635, width: 60, height: 15},
+                        {x: 1720, y: 635, width: 60, height: 15},
+                        {x: 2120, y: 635, width: 60, height: 15},
+                        {x: 2570, y: 635, width: 60, height: 15},
+                        {x: 3070, y: 635, width: 60, height: 15},
+                        {x: 3520, y: 635, width: 60, height: 15},
+                        {x: 4020, y: 635, width: 60, height: 15},
+                        {x: 400, y: 465, width: 30, height: 15},
+                        {x: 1000, y: 365, width: 30, height: 15},
+                        {x: 1500, y: 335, width: 30, height: 15},
+                        {x: 2000, y: 285, width: 30, height: 15},
+                        {x: 2500, y: 235, width: 30, height: 15},
+                        {x: 3000, y: 265, width: 30, height: 15},
+                        {x: 3550, y: 205, width: 30, height: 15},
+                        {x: 4050, y: 235, width: 30, height: 15}
+                    ],
+                    movingPlatforms: [
+                        {x: 450, y: 520, width: 100, height: 20, minX: 400, maxX: 550, velocityX: 1.5},
+                        {x: 850, y: 450, width: 100, height: 20, minX: 800, maxX: 950, velocityX: -1.2},
+                        {x: 1300, y: 400, width: 100, height: 20, minX: 1250, maxX: 1400, velocityX: 1},
+                        {x: 1800, y: 350, width: 100, height: 20, minX: 1750, maxX: 1900, velocityX: -1.5},
+                        {x: 2300, y: 420, width: 100, height: 20, minX: 2250, maxX: 2400, velocityX: 1.2},
+                        {x: 2800, y: 300, width: 100, height: 20, minX: 2750, maxX: 2900, velocityX: -1},
+                        {x: 3300, y: 380, width: 100, height: 20, minX: 3250, maxX: 3400, velocityX: 1.5},
+                        {x: 3800, y: 250, width: 100, height: 20, minX: 3750, maxX: 3900, velocityX: -1.2},
+                        {x: 4300, y: 350, width: 100, height: 20, minX: 4250, maxX: 4400, velocityX: 1}
+                    ],
+                    pipes: [
+                        {x: 250, y: 580, width: 60, height: 70},
+                        {x: 650, y: 580, width: 60, height: 70},
+                        {x: 1050, y: 580, width: 60, height: 70},
+                        {x: 1500, y: 580, width: 60, height: 70},
+                        {x: 1950, y: 580, width: 60, height: 70},
+                        {x: 2400, y: 580, width: 60, height: 70},
+                        {x: 2850, y: 580, width: 60, height: 70},
+                        {x: 3350, y: 580, width: 60, height: 70},
+                        {x: 3800, y: 580, width: 60, height: 70},
+                        {x: 4300, y: 580, width: 60, height: 70}
+                    ],
+                    chests: [
+                        {x: 200, y: 520, width: 40, height: 30, opened: false, hasGift: true},
+                        {x: 600, y: 390, width: 40, height: 30, opened: false, hasGift: true},
+                        {x: 1000, y: 350, width: 40, height: 30, opened: false, hasGift: true},
+                        {x: 1500, y: 320, width: 40, height: 30, opened: false, hasGift: true},
+                        {x: 2000, y: 270, width: 40, height: 30, opened: false, hasGift: true},
+                        {x: 2500, y: 220, width: 40, height: 30, opened: false, hasGift: true},
+                        {x: 3000, y: 250, width: 40, height: 30, opened: false, hasGift: true},
+                        {x: 3550, y: 190, width: 40, height: 30, opened: false, hasGift: true},
+                        {x: 4050, y: 220, width: 40, height: 30, opened: false, hasGift: true},
+                        {x: 4480, y: 250, width: 40, height: 30, opened: false, hasGift: true}
+                    ],
+                    secretPassages: [
+                        {x: 300, y: 450, width: 100, height: 10, revealed: false},
+                        {x: 700, y: 420, width: 120, height: 10, revealed: false},
+                        {x: 1100, y: 380, width: 110, height: 10, revealed: false},
+                        {x: 1550, y: 350, width: 130, height: 10, revealed: false},
+                        {x: 2050, y: 320, width: 100, height: 10, revealed: false},
+                        {x: 2550, y: 280, width: 120, height: 10, revealed: false},
+                        {x: 3100, y: 250, width: 110, height: 10, revealed: false},
+                        {x: 3650, y: 220, width: 100, height: 10, revealed: false},
+                        {x: 4150, y: 280, width: 120, height: 10, revealed: false}
+                    ],
+                    goombas: [
+                        {x: 180, y: 610, width: 35, height: 35, velocityX: 2, minX: 150, maxX: 250, alive: true},
+                        {x: 350, y: 610, width: 35, height: 35, velocityX: -1.8, minX: 300, maxX: 450, alive: true},
+                        {x: 650, y: 610, width: 35, height: 35, velocityX: 1.5, minX: 600, maxX: 800, alive: true},
+                        {x: 1000, y: 610, width: 35, height: 35, velocityX: -2, minX: 950, maxX: 1150, alive: true},
+                        {x: 1400, y: 610, width: 35, height: 35, velocityX: 1.8, minX: 1350, maxX: 1550, alive: true},
+                        {x: 1850, y: 610, width: 35, height: 35, velocityX: -1.5, minX: 1800, maxX: 2000, alive: true},
+                        {x: 2250, y: 610, width: 35, height: 35, velocityX: 2, minX: 2200, maxX: 2400, alive: true},
+                        {x: 2700, y: 610, width: 35, height: 35, velocityX: -1.8, minX: 2650, maxX: 2850, alive: true},
+                        {x: 3200, y: 610, width: 35, height: 35, velocityX: 1.5, minX: 3150, maxX: 3350, alive: true},
+                        {x: 3650, y: 610, width: 35, height: 35, velocityX: -2, minX: 3600, maxX: 3800, alive: true},
+                        {x: 4150, y: 610, width: 35, height: 35, velocityX: 1.8, minX: 4100, maxX: 4300, alive: true},
+                        {x: 400, y: 440, width: 35, height: 35, velocityX: 1.2, minX: 350, maxX: 470, alive: true},
+                        {x: 800, y: 460, width: 35, height: 35, velocityX: -1.5, minX: 750, maxX: 890, alive: true},
+                        {x: 1250, y: 410, width: 35, height: 35, velocityX: 1.3, minX: 1200, maxX: 1360, alive: true},
+                        {x: 1750, y: 380, width: 35, height: 35, velocityX: -1.2, minX: 1700, maxX: 1870, alive: true},
+                        {x: 2250, y: 340, width: 35, height: 35, velocityX: 1.5, minX: 2200, maxX: 2380, alive: true},
+                        {x: 2750, y: 310, width: 35, height: 35, velocityX: -1, minX: 2700, maxX: 2870, alive: true},
+                        {x: 3300, y: 310, width: 35, height: 35, velocityX: 1.8, minX: 3250, maxX: 3430, alive: true},
+                        {x: 3800, y: 260, width: 35, height: 35, velocityX: -1.5, minX: 3750, maxX: 3900, alive: true},
+                        {x: 4300, y: 280, width: 35, height: 35, velocityX: 1.2, minX: 4250, maxX: 4410, alive: true}
+                    ],
+                    spikyEnemies: [
+                        {x: 250, y: 615, width: 30, height: 35, velocityX: 1.5, minX: 220, maxX: 280, alive: true},
+                        {x: 550, y: 615, width: 30, height: 35, velocityX: -1.8, minX: 520, maxX: 580, alive: true},
+                        {x: 900, y: 615, width: 30, height: 35, velocityX: 2, minX: 870, maxX: 930, alive: true},
+                        {x: 1300, y: 615, width: 30, height: 35, velocityX: -1.5, minX: 1270, maxX: 1330, alive: true},
+                        {x: 1750, y: 615, width: 30, height: 35, velocityX: 1.8, minX: 1720, maxX: 1780, alive: true},
+                        {x: 2200, y: 615, width: 30, height: 35, velocityX: -2, minX: 2170, maxX: 2230, alive: true},
+                        {x: 2650, y: 615, width: 30, height: 35, velocityX: 1.5, minX: 2620, maxX: 2680, alive: true},
+                        {x: 3150, y: 615, width: 30, height: 35, velocityX: -1.8, minX: 3120, maxX: 3180, alive: true},
+                        {x: 3600, y: 615, width: 30, height: 35, velocityX: 2, minX: 3570, maxX: 3630, alive: true},
+                        {x: 4100, y: 615, width: 30, height: 35, velocityX: -1.5, minX: 4070, maxX: 4130, alive: true},
+                        {x: 450, y: 445, width: 30, height: 35, velocityX: 1, minX: 400, maxX: 470, alive: true},
+                        {x: 1050, y: 345, width: 30, height: 35, velocityX: -1.2, minX: 1000, maxX: 1100, alive: true},
+                        {x: 1550, y: 315, width: 30, height: 35, velocityX: 1.5, minX: 1500, maxX: 1600, alive: true},
+                        {x: 2050, y: 265, width: 30, height: 35, velocityX: -1, minX: 2000, maxX: 2100, alive: true},
+                        {x: 2550, y: 215, width: 30, height: 35, velocityX: 1.3, minX: 2500, maxX: 2600, alive: true},
+                        {x: 3050, y: 245, width: 30, height: 35, velocityX: -1.5, minX: 3000, maxX: 3100, alive: true},
+                        {x: 3600, y: 185, width: 30, height: 35, velocityX: 1.2, minX: 3550, maxX: 3650, alive: true},
+                        {x: 4100, y: 215, width: 30, height: 35, velocityX: -1.8, minX: 4050, maxX: 4150, alive: true}
+                    ],
+                    flyingEnemies: [
+                        {x: 300, y: 350, width: 35, height: 30, velocityX: 1.5, minX: 250, maxX: 400, alive: true},
+                        {x: 700, y: 300, width: 35, height: 30, velocityX: -1.2, minX: 650, maxX: 800, alive: true},
+                        {x: 1100, y: 280, width: 35, height: 30, velocityX: 1, minX: 1050, maxX: 1200, alive: true},
+                        {x: 1500, y: 320, width: 35, height: 30, velocityX: -1.5, minX: 1450, maxX: 1600, alive: true},
+                        {x: 1900, y: 250, width: 35, height: 30, velocityX: 1.8, minX: 1850, maxX: 2000, alive: true},
+                        {x: 2300, y: 280, width: 35, height: 30, velocityX: -1.2, minX: 2250, maxX: 2400, alive: true},
+                        {x: 2700, y: 220, width: 35, height: 30, velocityX: 1.5, minX: 2650, maxX: 2800, alive: true},
+                        {x: 3100, y: 250, width: 35, height: 30, velocityX: -1.8, minX: 3050, maxX: 3200, alive: true},
+                        {x: 3500, y: 180, width: 35, height: 30, velocityX: 1.2, minX: 3450, maxX: 3600, alive: true},
+                        {x: 3900, y: 200, width: 35, height: 30, velocityX: -1.5, minX: 3850, maxX: 3950, alive: true},
+                        {x: 4350, y: 220, width: 35, height: 30, velocityX: 1.8, minX: 4300, maxX: 4450, alive: true}
+                    ],
+                    coins: [
+                        {x: 200, y: 520, collected: false},
+                        {x: 240, y: 520, collected: false},
+                        {x: 400, y: 450, collected: false},
+                        {x: 600, y: 390, collected: false},
+                        {x: 640, y: 390, collected: false},
+                        {x: 800, y: 470, collected: false},
+                        {x: 1000, y: 350, collected: false},
+                        {x: 1040, y: 350, collected: false},
+                        {x: 1250, y: 420, collected: false},
+                        {x: 1500, y: 320, collected: false},
+                        {x: 1540, y: 320, collected: false},
+                        {x: 1750, y: 390, collected: false},
+                        {x: 2000, y: 270, collected: false},
+                        {x: 2040, y: 270, collected: false},
+                        {x: 2250, y: 350, collected: false},
+                        {x: 2500, y: 220, collected: false},
+                        {x: 2540, y: 220, collected: false},
+                        {x: 2750, y: 320, collected: false},
+                        {x: 3000, y: 250, collected: false},
+                        {x: 3040, y: 250, collected: false},
+                        {x: 3300, y: 320, collected: false},
+                        {x: 3550, y: 190, collected: false},
+                        {x: 3590, y: 190, collected: false},
+                        {x: 3800, y: 270, collected: false},
+                        {x: 4050, y: 220, collected: false},
+                        {x: 4090, y: 220, collected: false},
+                        {x: 4300, y: 290, collected: false},
+                        {x: 4480, y: 250, collected: false}
+                    ],
+                    exitX: 4480,
+                    exitY: 230
+                },
+                {
+                    width: 5000,
+                    platforms: [
+                        {x: 0, y: 650, width: 200, height: 50, type: 'ground'},
+                        {x: 300, y: 650, width: 200, height: 50, type: 'ground'},
+                        {x: 600, y: 650, width: 250, height: 50, type: 'ground'},
+                        {x: 950, y: 650, width: 300, height: 50, type: 'ground'},
+                        {x: 1350, y: 650, width: 350, height: 50, type: 'ground'},
+                        {x: 1800, y: 650, width: 300, height: 50, type: 'ground'},
+                        {x: 2200, y: 650, width: 350, height: 50, type: 'ground'},
+                        {x: 2650, y: 650, width: 400, height: 50, type: 'ground'},
+                        {x: 3150, y: 650, width: 350, height: 50, type: 'ground'},
+                        {x: 3600, y: 650, width: 400, height: 50, type: 'ground'},
+                        {x: 4100, y: 650, width: 400, height: 50, type: 'ground'},
+                        {x: 4600, y: 650, width: 400, height: 50, type: 'ground'},
+                        {x: 150, y: 550, width: 100, height: 25, type: 'brick'},
+                        {x: 350, y: 480, width: 120, height: 25, type: 'brick'},
+                        {x: 550, y: 420, width: 130, height: 25, type: 'brick'},
+                        {x: 750, y: 500, width: 140, height: 25, type: 'brick'},
+                        {x: 950, y: 380, width: 150, height: 25, type: 'brick'},
+                        {x: 1200, y: 450, width: 160, height: 25, type: 'brick'},
+                        {x: 1450, y: 350, width: 140, height: 25, type: 'brick'},
+                        {x: 1700, y: 420, width: 170, height: 25, type: 'brick'},
+                        {x: 1950, y: 300, width: 150, height: 25, type: 'brick'},
+                        {x: 2200, y: 380, width: 180, height: 25, type: 'brick'},
+                        {x: 2450, y: 250, width: 160, height: 25, type: 'brick'},
+                        {x: 2700, y: 350, width: 170, height: 25, type: 'brick'},
+                        {x: 2950, y: 280, width: 150, height: 25, type: 'brick'},
+                        {x: 3250, y: 350, width: 180, height: 25, type: 'brick'},
+                        {x: 3500, y: 220, width: 160, height: 25, type: 'brick'},
+                        {x: 3750, y: 300, width: 170, height: 25, type: 'brick'},
+                        {x: 4000, y: 250, width: 150, height: 25, type: 'brick'},
+                        {x: 4250, y: 320, width: 160, height: 25, type: 'brick'},
+                        {x: 4500, y: 200, width: 180, height: 25, type: 'brick'},
+                        {x: 4750, y: 280, width: 150, height: 25, type: 'brick'},
+                        {x: 4950, y: 250, width: 50, height: 25, type: 'brick'}
+                    ],
+                    lava: [
+                        {x: 220, y: 670, width: 60, height: 30},
+                        {x: 520, y: 670, width: 60, height: 30},
+                        {x: 870, y: 670, width: 60, height: 30},
+                        {x: 1270, y: 670, width: 60, height: 30},
+                        {x: 1720, y: 670, width: 60, height: 30},
+                        {x: 2120, y: 670, width: 60, height: 30},
+                        {x: 2570, y: 670, width: 60, height: 30},
+                        {x: 3070, y: 670, width: 60, height: 30},
+                        {x: 3520, y: 670, width: 60, height: 30},
+                        {x: 4020, y: 670, width: 60, height: 30},
+                        {x: 4520, y: 670, width: 60, height: 30}
+                    ],
+                    spikes: [
+                        {x: 220, y: 635, width: 60, height: 15},
+                        {x: 520, y: 635, width: 60, height: 15},
+                        {x: 870, y: 635, width: 60, height: 15},
+                        {x: 1270, y: 635, width: 60, height: 15},
+                        {x: 1720, y: 635, width: 60, height: 15},
+                        {x: 2120, y: 635, width: 60, height: 15},
+                        {x: 2570, y: 635, width: 60, height: 15},
+                        {x: 3070, y: 635, width: 60, height: 15},
+                        {x: 3520, y: 635, width: 60, height: 15},
+                        {x: 4020, y: 635, width: 60, height: 15},
+                        {x: 4520, y: 635, width: 60, height: 15},
+                        {x: 400, y: 465, width: 30, height: 15},
+                        {x: 1000, y: 365, width: 30, height: 15},
+                        {x: 1500, y: 335, width: 30, height: 15},
+                        {x: 2000, y: 285, width: 30, height: 15},
+                        {x: 2500, y: 235, width: 30, height: 15},
+                        {x: 3000, y: 265, width: 30, height: 15},
+                        {x: 3550, y: 205, width: 30, height: 15},
+                        {x: 4050, y: 235, width: 30, height: 15},
+                        {x: 4550, y: 185, width: 30, height: 15}
+                    ],
+                    movingPlatforms: [
+                        {x: 450, y: 520, width: 100, height: 20, minX: 400, maxX: 550, velocityX: 1.5},
+                        {x: 850, y: 450, width: 100, height: 20, minX: 800, maxX: 950, velocityX: -1.2},
+                        {x: 1300, y: 400, width: 100, height: 20, minX: 1250, maxX: 1400, velocityX: 1},
+                        {x: 1800, y: 350, width: 100, height: 20, minX: 1750, maxX: 1900, velocityX: -1.5},
+                        {x: 2300, y: 420, width: 100, height: 20, minX: 2250, maxX: 2400, velocityX: 1.2},
+                        {x: 2800, y: 300, width: 100, height: 20, minX: 2750, maxX: 2900, velocityX: -1},
+                        {x: 3300, y: 380, width: 100, height: 20, minX: 3250, maxX: 3400, velocityX: 1.5},
+                        {x: 3800, y: 250, width: 100, height: 20, minX: 3750, maxX: 3900, velocityX: -1.2},
+                        {x: 4300, y: 350, width: 100, height: 20, minX: 4250, maxX: 4400, velocityX: 1},
+                        {x: 4800, y: 300, width: 100, height: 20, minX: 4750, maxX: 4900, velocityX: -1.5}
+                    ],
+                    pipes: [
+                        {x: 250, y: 580, width: 60, height: 70},
+                        {x: 650, y: 580, width: 60, height: 70},
+                        {x: 1050, y: 580, width: 60, height: 70},
+                        {x: 1500, y: 580, width: 60, height: 70},
+                        {x: 1950, y: 580, width: 60, height: 70},
+                        {x: 2400, y: 580, width: 60, height: 70},
+                        {x: 2850, y: 580, width: 60, height: 70},
+                        {x: 3350, y: 580, width: 60, height: 70},
+                        {x: 3800, y: 580, width: 60, height: 70},
+                        {x: 4300, y: 580, width: 60, height: 70},
+                        {x: 4800, y: 580, width: 60, height: 70}
+                    ],
+                    chests: [
+                        {x: 200, y: 520, width: 40, height: 30, opened: false, hasGift: true},
+                        {x: 600, y: 390, width: 40, height: 30, opened: false, hasGift: true},
+                        {x: 1000, y: 350, width: 40, height: 30, opened: false, hasGift: true},
+                        {x: 1500, y: 320, width: 40, height: 30, opened: false, hasGift: true},
+                        {x: 2000, y: 270, width: 40, height: 30, opened: false, hasGift: true},
+                        {x: 2500, y: 220, width: 40, height: 30, opened: false, hasGift: true},
+                        {x: 3000, y: 250, width: 40, height: 30, opened: false, hasGift: true},
+                        {x: 3550, y: 190, width: 40, height: 30, opened: false, hasGift: true},
+                        {x: 4050, y: 220, width: 40, height: 30, opened: false, hasGift: true},
+                        {x: 4550, y: 170, width: 40, height: 30, opened: false, hasGift: true},
+                        {x: 4980, y: 220, width: 40, height: 30, opened: false, hasGift: true}
+                    ],
+                    secretPassages: [
+                        {x: 300, y: 450, width: 100, height: 10, revealed: false},
+                        {x: 700, y: 420, width: 120, height: 10, revealed: false},
+                        {x: 1100, y: 380, width: 110, height: 10, revealed: false},
+                        {x: 1550, y: 350, width: 130, height: 10, revealed: false},
+                        {x: 2050, y: 320, width: 100, height: 10, revealed: false},
+                        {x: 2550, y: 280, width: 120, height: 10, revealed: false},
+                        {x: 3100, y: 250, width: 110, height: 10, revealed: false},
+                        {x: 3650, y: 220, width: 100, height: 10, revealed: false},
+                        {x: 4150, y: 280, width: 120, height: 10, revealed: false},
+                        {x: 4650, y: 200, width: 110, height: 10, revealed: false}
+                    ],
+                    goombas: [
+                        {x: 180, y: 610, width: 35, height: 35, velocityX: 2, minX: 150, maxX: 250, alive: true},
+                        {x: 350, y: 610, width: 35, height: 35, velocityX: -1.8, minX: 300, maxX: 450, alive: true},
+                        {x: 650, y: 610, width: 35, height: 35, velocityX: 1.5, minX: 600, maxX: 800, alive: true},
+                        {x: 1000, y: 610, width: 35, height: 35, velocityX: -2, minX: 950, maxX: 1150, alive: true},
+                        {x: 1400, y: 610, width: 35, height: 35, velocityX: 1.8, minX: 1350, maxX: 1550, alive: true},
+                        {x: 1850, y: 610, width: 35, height: 35, velocityX: -1.5, minX: 1800, maxX: 2000, alive: true},
+                        {x: 2250, y: 610, width: 35, height: 35, velocityX: 2, minX: 2200, maxX: 2400, alive: true},
+                        {x: 2700, y: 610, width: 35, height: 35, velocityX: -1.8, minX: 2650, maxX: 2850, alive: true},
+                        {x: 3200, y: 610, width: 35, height: 35, velocityX: 1.5, minX: 3150, maxX: 3350, alive: true},
+                        {x: 3650, y: 610, width: 35, height: 35, velocityX: -2, minX: 3600, maxX: 3800, alive: true},
+                        {x: 4150, y: 610, width: 35, height: 35, velocityX: 1.8, minX: 4100, maxX: 4300, alive: true},
+                        {x: 4650, y: 610, width: 35, height: 35, velocityX: -1.5, minX: 4600, maxX: 4800, alive: true},
+                        {x: 400, y: 440, width: 35, height: 35, velocityX: 1.2, minX: 350, maxX: 470, alive: true},
+                        {x: 800, y: 460, width: 35, height: 35, velocityX: -1.5, minX: 750, maxX: 890, alive: true},
+                        {x: 1250, y: 410, width: 35, height: 35, velocityX: 1.3, minX: 1200, maxX: 1360, alive: true},
+                        {x: 1750, y: 380, width: 35, height: 35, velocityX: -1.2, minX: 1700, maxX: 1870, alive: true},
+                        {x: 2250, y: 340, width: 35, height: 35, velocityX: 1.5, minX: 2200, maxX: 2380, alive: true},
+                        {x: 2750, y: 310, width: 35, height: 35, velocityX: -1, minX: 2700, maxX: 2870, alive: true},
+                        {x: 3300, y: 310, width: 35, height: 35, velocityX: 1.8, minX: 3250, maxX: 3430, alive: true},
+                        {x: 3800, y: 260, width: 35, height: 35, velocityX: -1.5, minX: 3750, maxX: 3900, alive: true},
+                        {x: 4300, y: 280, width: 35, height: 35, velocityX: 1.2, minX: 4250, maxX: 4410, alive: true},
+                        {x: 4800, y: 240, width: 35, height: 35, velocityX: -1.8, minX: 4750, maxX: 4900, alive: true}
+                    ],
+                    spikyEnemies: [
+                        {x: 250, y: 615, width: 30, height: 35, velocityX: 1.5, minX: 220, maxX: 280, alive: true},
+                        {x: 550, y: 615, width: 30, height: 35, velocityX: -1.8, minX: 520, maxX: 580, alive: true},
+                        {x: 900, y: 615, width: 30, height: 35, velocityX: 2, minX: 870, maxX: 930, alive: true},
+                        {x: 1300, y: 615, width: 30, height: 35, velocityX: -1.5, minX: 1270, maxX: 1330, alive: true},
+                        {x: 1750, y: 615, width: 30, height: 35, velocityX: 1.8, minX: 1720, maxX: 1780, alive: true},
+                        {x: 2200, y: 615, width: 30, height: 35, velocityX: -2, minX: 2170, maxX: 2230, alive: true},
+                        {x: 2650, y: 615, width: 30, height: 35, velocityX: 1.5, minX: 2620, maxX: 2680, alive: true},
+                        {x: 3150, y: 615, width: 30, height: 35, velocityX: -1.8, minX: 3120, maxX: 3180, alive: true},
+                        {x: 3600, y: 615, width: 30, height: 35, velocityX: 2, minX: 3570, maxX: 3630, alive: true},
+                        {x: 4100, y: 615, width: 30, height: 35, velocityX: -1.5, minX: 4070, maxX: 4130, alive: true},
+                        {x: 4600, y: 615, width: 30, height: 35, velocityX: 1.8, minX: 4570, maxX: 4630, alive: true},
+                        {x: 450, y: 445, width: 30, height: 35, velocityX: 1, minX: 400, maxX: 470, alive: true},
+                        {x: 1050, y: 345, width: 30, height: 35, velocityX: -1.2, minX: 1000, maxX: 1100, alive: true},
+                        {x: 1550, y: 315, width: 30, height: 35, velocityX: 1.5, minX: 1500, maxX: 1600, alive: true},
+                        {x: 2050, y: 265, width: 30, height: 35, velocityX: -1, minX: 2000, maxX: 2100, alive: true},
+                        {x: 2550, y: 215, width: 30, height: 35, velocityX: 1.3, minX: 2500, maxX: 2600, alive: true},
+                        {x: 3050, y: 245, width: 30, height: 35, velocityX: -1.5, minX: 3000, maxX: 3100, alive: true},
+                        {x: 3600, y: 185, width: 30, height: 35, velocityX: 1.2, minX: 3550, maxX: 3650, alive: true},
+                        {x: 4100, y: 215, width: 30, height: 35, velocityX: -1.8, minX: 4050, maxX: 4150, alive: true},
+                        {x: 4600, y: 165, width: 30, height: 35, velocityX: 1.5, minX: 4550, maxX: 4650, alive: true}
+                    ],
+                    flyingEnemies: [
+                        {x: 300, y: 350, width: 35, height: 30, velocityX: 1.5, minX: 250, maxX: 400, alive: true},
+                        {x: 700, y: 300, width: 35, height: 30, velocityX: -1.2, minX: 650, maxX: 800, alive: true},
+                        {x: 1100, y: 280, width: 35, height: 30, velocityX: 1, minX: 1050, maxX: 1200, alive: true},
+                        {x: 1500, y: 320, width: 35, height: 30, velocityX: -1.5, minX: 1450, maxX: 1600, alive: true},
+                        {x: 1900, y: 250, width: 35, height: 30, velocityX: 1.8, minX: 1850, maxX: 2000, alive: true},
+                        {x: 2300, y: 280, width: 35, height: 30, velocityX: -1.2, minX: 2250, maxX: 2400, alive: true},
+                        {x: 2700, y: 220, width: 35, height: 30, velocityX: 1.5, minX: 2650, maxX: 2800, alive: true},
+                        {x: 3100, y: 250, width: 35, height: 30, velocityX: -1.8, minX: 3050, maxX: 3200, alive: true},
+                        {x: 3500, y: 180, width: 35, height: 30, velocityX: 1.2, minX: 3450, maxX: 3600, alive: true},
+                        {x: 3900, y: 200, width: 35, height: 30, velocityX: -1.5, minX: 3850, maxX: 3950, alive: true},
+                        {x: 4350, y: 220, width: 35, height: 30, velocityX: 1.8, minX: 4300, maxX: 4450, alive: true},
+                        {x: 4800, y: 180, width: 35, height: 30, velocityX: -1.2, minX: 4750, maxX: 4900, alive: true}
+                    ],
+                    coins: [
+                        {x: 200, y: 520, collected: false},
+                        {x: 240, y: 520, collected: false},
+                        {x: 400, y: 450, collected: false},
+                        {x: 600, y: 390, collected: false},
+                        {x: 640, y: 390, collected: false},
+                        {x: 800, y: 470, collected: false},
+                        {x: 1000, y: 350, collected: false},
+                        {x: 1040, y: 350, collected: false},
+                        {x: 1250, y: 420, collected: false},
+                        {x: 1500, y: 320, collected: false},
+                        {x: 1540, y: 320, collected: false},
+                        {x: 1750, y: 390, collected: false},
+                        {x: 2000, y: 270, collected: false},
+                        {x: 2040, y: 270, collected: false},
+                        {x: 2250, y: 350, collected: false},
+                        {x: 2500, y: 220, collected: false},
+                        {x: 2540, y: 220, collected: false},
+                        {x: 2750, y: 320, collected: false},
+                        {x: 3000, y: 250, collected: false},
+                        {x: 3040, y: 250, collected: false},
+                        {x: 3300, y: 320, collected: false},
+                        {x: 3550, y: 190, collected: false},
+                        {x: 3590, y: 190, collected: false},
+                        {x: 3800, y: 270, collected: false},
+                        {x: 4050, y: 220, collected: false},
+                        {x: 4090, y: 220, collected: false},
+                        {x: 4300, y: 290, collected: false},
+                        {x: 4550, y: 170, collected: false},
+                        {x: 4590, y: 170, collected: false},
+                        {x: 4800, y: 250, collected: false},
+                        {x: 4980, y: 220, collected: false}
+                    ],
+                    exitX: 4980,
+                    exitY: 200
+                },
+                {
+                    width: 5500,
+                    platforms: [
+                        {x: 0, y: 650, width: 150, height: 50, type: 'ground'},
+                        {x: 250, y: 650, width: 150, height: 50, type: 'ground'},
+                        {x: 500, y: 650, width: 200, height: 50, type: 'ground'},
+                        {x: 800, y: 650, width: 250, height: 50, type: 'ground'},
+                        {x: 1150, y: 650, width: 300, height: 50, type: 'ground'},
+                        {x: 1550, y: 650, width: 350, height: 50, type: 'ground'},
+                        {x: 2000, y: 650, width: 300, height: 50, type: 'ground'},
+                        {x: 2400, y: 650, width: 350, height: 50, type: 'ground'},
+                        {x: 2850, y: 650, width: 400, height: 50, type: 'ground'},
+                        {x: 3350, y: 650, width: 350, height: 50, type: 'ground'},
+                        {x: 3800, y: 650, width: 400, height: 50, type: 'ground'},
+                        {x: 4300, y: 650, width: 400, height: 50, type: 'ground'},
+                        {x: 4800, y: 650, width: 400, height: 50, type: 'ground'},
+                        {x: 5300, y: 650, width: 200, height: 50, type: 'ground'},
+                        {x: 100, y: 550, width: 80, height: 25, type: 'brick'},
+                        {x: 300, y: 480, width: 100, height: 25, type: 'brick'},
+                        {x: 500, y: 420, width: 110, height: 25, type: 'brick'},
+                        {x: 700, y: 500, width: 120, height: 25, type: 'brick'},
+                        {x: 900, y: 380, width: 130, height: 25, type: 'brick'},
+                        {x: 1150, y: 450, width: 140, height: 25, type: 'brick'},
+                        {x: 1400, y: 350, width: 120, height: 25, type: 'brick'},
+                        {x: 1650, y: 420, width: 150, height: 25, type: 'brick'},
+                        {x: 1900, y: 300, width: 130, height: 25, type: 'brick'},
+                        {x: 2150, y: 380, width: 160, height: 25, type: 'brick'},
+                        {x: 2400, y: 250, width: 140, height: 25, type: 'brick'},
+                        {x: 2650, y: 350, width: 150, height: 25, type: 'brick'},
+                        {x: 2900, y: 280, width: 130, height: 25, type: 'brick'},
+                        {x: 3200, y: 350, width: 160, height: 25, type: 'brick'},
+                        {x: 3450, y: 220, width: 140, height: 25, type: 'brick'},
+                        {x: 3700, y: 300, width: 150, height: 25, type: 'brick'},
+                        {x: 3950, y: 250, width: 130, height: 25, type: 'brick'},
+                        {x: 4200, y: 320, width: 140, height: 25, type: 'brick'},
+                        {x: 4450, y: 200, width: 160, height: 25, type: 'brick'},
+                        {x: 4700, y: 280, width: 130, height: 25, type: 'brick'},
+                        {x: 4950, y: 250, width: 150, height: 25, type: 'brick'},
+                        {x: 5200, y: 300, width: 120, height: 25, type: 'brick'},
+                        {x: 5450, y: 250, width: 50, height: 25, type: 'brick'}
+                    ],
+                    lava: [
+                        {x: 170, y: 670, width: 60, height: 30},
+                        {x: 420, y: 670, width: 60, height: 30},
+                        {x: 720, y: 670, width: 60, height: 30},
+                        {x: 1070, y: 670, width: 60, height: 30},
+                        {x: 1470, y: 670, width: 60, height: 30},
+                        {x: 1920, y: 670, width: 60, height: 30},
+                        {x: 2320, y: 670, width: 60, height: 30},
+                        {x: 2770, y: 670, width: 60, height: 30},
+                        {x: 3270, y: 670, width: 60, height: 30},
+                        {x: 3720, y: 670, width: 60, height: 30},
+                        {x: 4220, y: 670, width: 60, height: 30},
+                        {x: 4720, y: 670, width: 60, height: 30},
+                        {x: 5220, y: 670, width: 60, height: 30}
+                    ],
+                    spikes: [
+                        {x: 170, y: 635, width: 60, height: 15},
+                        {x: 420, y: 635, width: 60, height: 15},
+                        {x: 720, y: 635, width: 60, height: 15},
+                        {x: 1070, y: 635, width: 60, height: 15},
+                        {x: 1470, y: 635, width: 60, height: 15},
+                        {x: 1920, y: 635, width: 60, height: 15},
+                        {x: 2320, y: 635, width: 60, height: 15},
+                        {x: 2770, y: 635, width: 60, height: 15},
+                        {x: 3270, y: 635, width: 60, height: 15},
+                        {x: 3720, y: 635, width: 60, height: 15},
+                        {x: 4220, y: 635, width: 60, height: 15},
+                        {x: 4720, y: 635, width: 60, height: 15},
+                        {x: 5220, y: 635, width: 60, height: 15},
+                        {x: 350, y: 465, width: 30, height: 15},
+                        {x: 950, y: 365, width: 30, height: 15},
+                        {x: 1450, y: 335, width: 30, height: 15},
+                        {x: 1950, y: 285, width: 30, height: 15},
+                        {x: 2450, y: 235, width: 30, height: 15},
+                        {x: 2950, y: 265, width: 30, height: 15},
+                        {x: 3500, y: 205, width: 30, height: 15},
+                        {x: 4000, y: 235, width: 30, height: 15},
+                        {x: 4500, y: 185, width: 30, height: 15},
+                        {x: 5000, y: 235, width: 30, height: 15}
+                    ],
+                    movingPlatforms: [
+                        {x: 400, y: 520, width: 80, height: 20, minX: 350, maxX: 500, velocityX: 2},
+                        {x: 800, y: 450, width: 80, height: 20, minX: 750, maxX: 900, velocityX: -1.5},
+                        {x: 1250, y: 400, width: 80, height: 20, minX: 1200, maxX: 1350, velocityX: 1.2},
+                        {x: 1750, y: 350, width: 80, height: 20, minX: 1700, maxX: 1850, velocityX: -1.8},
+                        {x: 2250, y: 420, width: 80, height: 20, minX: 2200, maxX: 2350, velocityX: 1.5},
+                        {x: 2750, y: 300, width: 80, height: 20, minX: 2700, maxX: 2850, velocityX: -1.2},
+                        {x: 3250, y: 380, width: 80, height: 20, minX: 3200, maxX: 3350, velocityX: 1.8},
+                        {x: 3750, y: 250, width: 80, height: 20, minX: 3700, maxX: 3850, velocityX: -1.5},
+                        {x: 4250, y: 350, width: 80, height: 20, minX: 4200, maxX: 4350, velocityX: 1.2},
+                        {x: 4750, y: 300, width: 80, height: 20, minX: 4700, maxX: 4850, velocityX: -1.8},
+                        {x: 5250, y: 350, width: 80, height: 20, minX: 5200, maxX: 5350, velocityX: 1.5}
+                    ],
+                    pipes: [
+                        {x: 200, y: 580, width: 60, height: 70},
+                        {x: 600, y: 580, width: 60, height: 70},
+                        {x: 1000, y: 580, width: 60, height: 70},
+                        {x: 1450, y: 580, width: 60, height: 70},
+                        {x: 1900, y: 580, width: 60, height: 70},
+                        {x: 2350, y: 580, width: 60, height: 70},
+                        {x: 2800, y: 580, width: 60, height: 70},
+                        {x: 3300, y: 580, width: 60, height: 70},
+                        {x: 3750, y: 580, width: 60, height: 70},
+                        {x: 4250, y: 580, width: 60, height: 70},
+                        {x: 4750, y: 580, width: 60, height: 70},
+                        {x: 5250, y: 580, width: 60, height: 70}
+                    ],
+                    chests: [
+                        {x: 150, y: 520, width: 40, height: 30, opened: false, hasGift: true},
+                        {x: 550, y: 390, width: 40, height: 30, opened: false, hasGift: true},
+                        {x: 950, y: 350, width: 40, height: 30, opened: false, hasGift: true},
+                        {x: 1450, y: 320, width: 40, height: 30, opened: false, hasGift: true},
+                        {x: 1950, y: 270, width: 40, height: 30, opened: false, hasGift: true},
+                        {x: 2450, y: 220, width: 40, height: 30, opened: false, hasGift: true},
+                        {x: 2950, y: 250, width: 40, height: 30, opened: false, hasGift: true},
+                        {x: 3500, y: 190, width: 40, height: 30, opened: false, hasGift: true},
+                        {x: 4000, y: 220, width: 40, height: 30, opened: false, hasGift: true},
+                        {x: 4500, y: 170, width: 40, height: 30, opened: false, hasGift: true},
+                        {x: 5000, y: 220, width: 40, height: 30, opened: false, hasGift: true},
+                        {x: 5480, y: 220, width: 40, height: 30, opened: false, hasGift: true}
+                    ],
+                    secretPassages: [
+                        {x: 250, y: 450, width: 80, height: 10, revealed: false},
+                        {x: 650, y: 420, width: 100, height: 10, revealed: false},
+                        {x: 1050, y: 380, width: 90, height: 10, revealed: false},
+                        {x: 1500, y: 350, width: 110, height: 10, revealed: false},
+                        {x: 2000, y: 320, width: 80, height: 10, revealed: false},
+                        {x: 2500, y: 280, width: 100, height: 10, revealed: false},
+                        {x: 3050, y: 250, width: 90, height: 10, revealed: false},
+                        {x: 3600, y: 220, width: 80, height: 10, revealed: false},
+                        {x: 4100, y: 280, width: 100, height: 10, revealed: false},
+                        {x: 4600, y: 200, width: 90, height: 10, revealed: false},
+                        {x: 5100, y: 250, width: 80, height: 10, revealed: false}
+                    ],
+                    goombas: [
+                        {x: 150, y: 610, width: 35, height: 35, velocityX: 2.5, minX: 120, maxX: 200, alive: true},
+                        {x: 300, y: 610, width: 35, height: 35, velocityX: -2, minX: 250, maxX: 400, alive: true},
+                        {x: 550, y: 610, width: 35, height: 35, velocityX: 1.8, minX: 500, maxX: 700, alive: true},
+                        {x: 850, y: 610, width: 35, height: 35, velocityX: -2.2, minX: 800, maxX: 1000, alive: true},
+                        {x: 1200, y: 610, width: 35, height: 35, velocityX: 2, minX: 1150, maxX: 1350, alive: true},
+                        {x: 1600, y: 610, width: 35, height: 35, velocityX: -1.8, minX: 1550, maxX: 1750, alive: true},
+                        {x: 2050, y: 610, width: 35, height: 35, velocityX: 2.2, minX: 2000, maxX: 2200, alive: true},
+                        {x: 2450, y: 610, width: 35, height: 35, velocityX: -2, minX: 2400, maxX: 2600, alive: true},
+                        {x: 2900, y: 610, width: 35, height: 35, velocityX: 1.8, minX: 2850, maxX: 3050, alive: true},
+                        {x: 3400, y: 610, width: 35, height: 35, velocityX: -2.2, minX: 3350, maxX: 3550, alive: true},
+                        {x: 3850, y: 610, width: 35, height: 35, velocityX: 2, minX: 3800, maxX: 4000, alive: true},
+                        {x: 4350, y: 610, width: 35, height: 35, velocityX: -1.8, minX: 4300, maxX: 4500, alive: true},
+                        {x: 4850, y: 610, width: 35, height: 35, velocityX: 2.2, minX: 4800, maxX: 5000, alive: true},
+                        {x: 5350, y: 610, width: 35, height: 35, velocityX: -2, minX: 5300, maxX: 5450, alive: true},
+                        {x: 350, y: 440, width: 35, height: 35, velocityX: 1.5, minX: 300, maxX: 420, alive: true},
+                        {x: 750, y: 460, width: 35, height: 35, velocityX: -1.8, minX: 700, maxX: 840, alive: true},
+                        {x: 1200, y: 410, width: 35, height: 35, velocityX: 1.5, minX: 1150, maxX: 1310, alive: true},
+                        {x: 1700, y: 380, width: 35, height: 35, velocityX: -1.5, minX: 1650, maxX: 1820, alive: true},
+                        {x: 2200, y: 340, width: 35, height: 35, velocityX: 1.8, minX: 2150, maxX: 2330, alive: true},
+                        {x: 2700, y: 310, width: 35, height: 35, velocityX: -1.2, minX: 2650, maxX: 2820, alive: true},
+                        {x: 3250, y: 310, width: 35, height: 35, velocityX: 2, minX: 3200, maxX: 3380, alive: true},
+                        {x: 3750, y: 260, width: 35, height: 35, velocityX: -1.8, minX: 3700, maxX: 3850, alive: true},
+                        {x: 4250, y: 280, width: 35, height: 35, velocityX: 1.5, minX: 4200, maxX: 4360, alive: true},
+                        {x: 4750, y: 240, width: 35, height: 35, velocityX: -2, minX: 4700, maxX: 4850, alive: true},
+                        {x: 5250, y: 260, width: 35, height: 35, velocityX: 1.8, minX: 5200, maxX: 5360, alive: true}
+                    ],
+                    spikyEnemies: [
+                        {x: 200, y: 615, width: 30, height: 35, velocityX: 1.8, minX: 170, maxX: 230, alive: true},
+                        {x: 500, y: 615, width: 30, height: 35, velocityX: -2, minX: 470, maxX: 530, alive: true},
+                        {x: 850, y: 615, width: 30, height: 35, velocityX: 2.2, minX: 820, maxX: 880, alive: true},
+                        {x: 1250, y: 615, width: 30, height: 35, velocityX: -1.8, minX: 1220, maxX: 1280, alive: true},
+                        {x: 1700, y: 615, width: 30, height: 35, velocityX: 2, minX: 1670, maxX: 1730, alive: true},
+                        {x: 2150, y: 615, width: 30, height: 35, velocityX: -2.2, minX: 2120, maxX: 2180, alive: true},
+                        {x: 2600, y: 615, width: 30, height: 35, velocityX: 1.8, minX: 2570, maxX: 2630, alive: true},
+                        {x: 3100, y: 615, width: 30, height: 35, velocityX: -2, minX: 3070, maxX: 3130, alive: true},
+                        {x: 3600, y: 615, width: 30, height: 35, velocityX: 2.2, minX: 3570, maxX: 3630, alive: true},
+                        {x: 4100, y: 615, width: 30, height: 35, velocityX: -1.8, minX: 4070, maxX: 4130, alive: true},
+                        {x: 4600, y: 615, width: 30, height: 35, velocityX: 2, minX: 4570, maxX: 4630, alive: true},
+                        {x: 5100, y: 615, width: 30, height: 35, velocityX: -2.2, minX: 5070, maxX: 5130, alive: true},
+                        {x: 400, y: 445, width: 30, height: 35, velocityX: 1.2, minX: 350, maxX: 420, alive: true},
+                        {x: 1000, y: 345, width: 30, height: 35, velocityX: -1.5, minX: 950, maxX: 1050, alive: true},
+                        {x: 1500, y: 315, width: 30, height: 35, velocityX: 1.8, minX: 1450, maxX: 1550, alive: true},
+                        {x: 2000, y: 265, width: 30, height: 35, velocityX: -1.2, minX: 1950, maxX: 2050, alive: true},
+                        {x: 2500, y: 215, width: 30, height: 35, velocityX: 1.5, minX: 2450, maxX: 2550, alive: true},
+                        {x: 3000, y: 245, width: 30, height: 35, velocityX: -1.8, minX: 2950, maxX: 3050, alive: true},
+                        {x: 3550, y: 185, width: 30, height: 35, velocityX: 1.5, minX: 3500, maxX: 3600, alive: true},
+                        {x: 4050, y: 215, width: 30, height: 35, velocityX: -2, minX: 4000, maxX: 4100, alive: true},
+                        {x: 4550, y: 165, width: 30, height: 35, velocityX: 1.8, minX: 4500, maxX: 4600, alive: true},
+                        {x: 5050, y: 215, width: 30, height: 35, velocityX: -1.5, minX: 5000, maxX: 5100, alive: true}
+                    ],
+                    flyingEnemies: [
+                        {x: 250, y: 350, width: 35, height: 30, velocityX: 1.8, minX: 200, maxX: 350, alive: true},
+                        {x: 650, y: 300, width: 35, height: 30, velocityX: -1.5, minX: 600, maxX: 750, alive: true},
+                        {x: 1050, y: 280, width: 35, height: 30, velocityX: 1.2, minX: 1000, maxX: 1150, alive: true},
+                        {x: 1450, y: 320, width: 35, height: 30, velocityX: -1.8, minX: 1400, maxX: 1550, alive: true},
+                        {x: 1850, y: 250, width: 35, height: 30, velocityX: 2, minX: 1800, maxX: 1950, alive: true},
+                        {x: 2250, y: 280, width: 35, height: 30, velocityX: -1.5, minX: 2200, maxX: 2350, alive: true},
+                        {x: 2650, y: 220, width: 35, height: 30, velocityX: 1.8, minX: 2600, maxX: 2750, alive: true},
+                        {x: 3050, y: 250, width: 35, height: 30, velocityX: -2, minX: 3000, maxX: 3150, alive: true},
+                        {x: 3450, y: 180, width: 35, height: 30, velocityX: 1.5, minX: 3400, maxX: 3550, alive: true},
+                        {x: 3850, y: 200, width: 35, height: 30, velocityX: -1.8, minX: 3800, maxX: 3950, alive: true},
+                        {x: 4300, y: 220, width: 35, height: 30, velocityX: 2, minX: 4250, maxX: 4400, alive: true},
+                        {x: 4750, y: 180, width: 35, height: 30, velocityX: -1.5, minX: 4700, maxX: 4850, alive: true},
+                        {x: 5200, y: 200, width: 35, height: 30, velocityX: 1.8, minX: 5150, maxX: 5300, alive: true}
+                    ],
+                    coins: [
+                        {x: 150, y: 520, collected: false},
+                        {x: 190, y: 520, collected: false},
+                        {x: 350, y: 450, collected: false},
+                        {x: 550, y: 390, collected: false},
+                        {x: 590, y: 390, collected: false},
+                        {x: 750, y: 470, collected: false},
+                        {x: 950, y: 350, collected: false},
+                        {x: 990, y: 350, collected: false},
+                        {x: 1200, y: 420, collected: false},
+                        {x: 1450, y: 320, collected: false},
+                        {x: 1490, y: 320, collected: false},
+                        {x: 1700, y: 390, collected: false},
+                        {x: 1950, y: 270, collected: false},
+                        {x: 1990, y: 270, collected: false},
+                        {x: 2200, y: 350, collected: false},
+                        {x: 2450, y: 220, collected: false},
+                        {x: 2490, y: 220, collected: false},
+                        {x: 2700, y: 320, collected: false},
+                        {x: 2950, y: 250, collected: false},
+                        {x: 2990, y: 250, collected: false},
+                        {x: 3250, y: 320, collected: false},
+                        {x: 3500, y: 190, collected: false},
+                        {x: 3540, y: 190, collected: false},
+                        {x: 3750, y: 270, collected: false},
+                        {x: 4000, y: 220, collected: false},
+                        {x: 4040, y: 220, collected: false},
+                        {x: 4250, y: 290, collected: false},
+                        {x: 4500, y: 170, collected: false},
+                        {x: 4540, y: 170, collected: false},
+                        {x: 4750, y: 250, collected: false},
+                        {x: 5000, y: 220, collected: false},
+                        {x: 5040, y: 220, collected: false},
+                        {x: 5250, y: 270, collected: false},
+                        {x: 5480, y: 220, collected: false}
+                    ],
+                    exitX: 5480,
+                    exitY: 200
+                }
+            ],
+            hardcore: [
+                {
+                    width: 5000,
+                    platforms: [
+                        {x: 0, y: 650, width: 150, height: 50, type: 'ground'},
+                        {x: 250, y: 650, width: 150, height: 50, type: 'ground'},
+                        {x: 500, y: 650, width: 200, height: 50, type: 'ground'},
+                        {x: 800, y: 650, width: 250, height: 50, type: 'ground'},
+                        {x: 1150, y: 650, width: 300, height: 50, type: 'ground'},
+                        {x: 1550, y: 650, width: 350, height: 50, type: 'ground'},
+                        {x: 2000, y: 650, width: 300, height: 50, type: 'ground'},
+                        {x: 2400, y: 650, width: 350, height: 50, type: 'ground'},
+                        {x: 2850, y: 650, width: 400, height: 50, type: 'ground'},
+                        {x: 3350, y: 650, width: 350, height: 50, type: 'ground'},
+                        {x: 3800, y: 650, width: 400, height: 50, type: 'ground'},
+                        {x: 4300, y: 650, width: 400, height: 50, type: 'ground'},
+                        {x: 4800, y: 650, width: 200, height: 50, type: 'ground'},
+                        {x: 100, y: 550, width: 80, height: 25, type: 'brick'},
+                        {x: 300, y: 480, width: 100, height: 25, type: 'brick'},
+                        {x: 500, y: 420, width: 110, height: 25, type: 'brick'},
+                        {x: 700, y: 500, width: 120, height: 25, type: 'brick'},
+                        {x: 900, y: 380, width: 130, height: 25, type: 'brick'},
+                        {x: 1150, y: 450, width: 140, height: 25, type: 'brick'},
+                        {x: 1400, y: 350, width: 120, height: 25, type: 'brick'},
+                        {x: 1650, y: 420, width: 150, height: 25, type: 'brick'},
+                        {x: 1900, y: 300, width: 130, height: 25, type: 'brick'},
+                        {x: 2150, y: 380, width: 160, height: 25, type: 'brick'},
+                        {x: 2400, y: 250, width: 140, height: 25, type: 'brick'},
+                        {x: 2650, y: 350, width: 150, height: 25, type: 'brick'},
+                        {x: 2900, y: 280, width: 130, height: 25, type: 'brick'},
+                        {x: 3200, y: 350, width: 160, height: 25, type: 'brick'},
+                        {x: 3450, y: 220, width: 140, height: 25, type: 'brick'},
+                        {x: 3700, y: 300, width: 150, height: 25, type: 'brick'},
+                        {x: 3950, y: 250, width: 130, height: 25, type: 'brick'},
+                        {x: 4200, y: 320, width: 140, height: 25, type: 'brick'},
+                        {x: 4450, y: 200, width: 160, height: 25, type: 'brick'},
+                        {x: 4700, y: 280, width: 130, height: 25, type: 'brick'},
+                        {x: 4950, y: 250, width: 50, height: 25, type: 'brick'}
+                    ],
+                    lava: [
+                        {x: 170, y: 670, width: 60, height: 30},
+                        {x: 420, y: 670, width: 60, height: 30},
+                        {x: 720, y: 670, width: 60, height: 30},
+                        {x: 1070, y: 670, width: 60, height: 30},
+                        {x: 1470, y: 670, width: 60, height: 30},
+                        {x: 1920, y: 670, width: 60, height: 30},
+                        {x: 2320, y: 670, width: 60, height: 30},
+                        {x: 2770, y: 670, width: 60, height: 30},
+                        {x: 3270, y: 670, width: 60, height: 30},
+                        {x: 3720, y: 670, width: 60, height: 30},
+                        {x: 4220, y: 670, width: 60, height: 30},
+                        {x: 4720, y: 670, width: 60, height: 30}
+                    ],
+                    spikes: [
+                        {x: 170, y: 635, width: 60, height: 15},
+                        {x: 420, y: 635, width: 60, height: 15},
+                        {x: 720, y: 635, width: 60, height: 15},
+                        {x: 1070, y: 635, width: 60, height: 15},
+                        {x: 1470, y: 635, width: 60, height: 15},
+                        {x: 1920, y: 635, width: 60, height: 15},
+                        {x: 2320, y: 635, width: 60, height: 15},
+                        {x: 2770, y: 635, width: 60, height: 15},
+                        {x: 3270, y: 635, width: 60, height: 15},
+                        {x: 3720, y: 635, width: 60, height: 15},
+                        {x: 4220, y: 635, width: 60, height: 15},
+                        {x: 4720, y: 635, width: 60, height: 15},
+                        {x: 350, y: 465, width: 30, height: 15},
+                        {x: 950, y: 365, width: 30, height: 15},
+                        {x: 1450, y: 335, width: 30, height: 15},
+                        {x: 1950, y: 285, width: 30, height: 15},
+                        {x: 2450, y: 235, width: 30, height: 15},
+                        {x: 2950, y: 265, width: 30, height: 15},
+                        {x: 3500, y: 205, width: 30, height: 15},
+                        {x: 4000, y: 235, width: 30, height: 15},
+                        {x: 4500, y: 185, width: 30, height: 15}
+                    ],
+                    movingPlatforms: [
+                        {x: 400, y: 520, width: 80, height: 20, minX: 350, maxX: 500, velocityX: 2.5},
+                        {x: 800, y: 450, width: 80, height: 20, minX: 750, maxX: 900, velocityX: -2},
+                        {x: 1250, y: 400, width: 80, height: 20, minX: 1200, maxX: 1350, velocityX: 1.8},
+                        {x: 1750, y: 350, width: 80, height: 20, minX: 1700, maxX: 1850, velocityX: -2.2},
+                        {x: 2250, y: 420, width: 80, height: 20, minX: 2200, maxX: 2350, velocityX: 2},
+                        {x: 2750, y: 300, width: 80, height: 20, minX: 2700, maxX: 2850, velocityX: -1.8},
+                        {x: 3250, y: 380, width: 80, height: 20, minX: 3200, maxX: 3350, velocityX: 2.2},
+                        {x: 3750, y: 250, width: 80, height: 20, minX: 3700, maxX: 3850, velocityX: -2},
+                        {x: 4250, y: 350, width: 80, height: 20, minX: 4200, maxX: 4350, velocityX: 1.8},
+                        {x: 4750, y: 300, width: 80, height: 20, minX: 4700, maxX: 4850, velocityX: -2.2}
+                    ],
+                    pipes: [
+                        {x: 200, y: 580, width: 60, height: 70},
+                        {x: 600, y: 580, width: 60, height: 70},
+                        {x: 1000, y: 580, width: 60, height: 70},
+                        {x: 1450, y: 580, width: 60, height: 70},
+                        {x: 1900, y: 580, width: 60, height: 70},
+                        {x: 2350, y: 580, width: 60, height: 70},
+                        {x: 2800, y: 580, width: 60, height: 70},
+                        {x: 3300, y: 580, width: 60, height: 70},
+                        {x: 3750, y: 580, width: 60, height: 70},
+                        {x: 4250, y: 580, width: 60, height: 70},
+                        {x: 4750, y: 580, width: 60, height: 70}
+                    ],
+                    chests: [
+                        {x: 150, y: 520, width: 40, height: 30, opened: false, hasGift: true},
+                        {x: 550, y: 390, width: 40, height: 30, opened: false, hasGift: true},
+                        {x: 950, y: 350, width: 40, height: 30, opened: false, hasGift: true},
+                        {x: 1450, y: 320, width: 40, height: 30, opened: false, hasGift: true},
+                        {x: 1950, y: 270, width: 40, height: 30, opened: false, hasGift: true},
+                        {x: 2450, y: 220, width: 40, height: 30, opened: false, hasGift: true},
+                        {x: 2950, y: 250, width: 40, height: 30, opened: false, hasGift: true},
+                        {x: 3500, y: 190, width: 40, height: 30, opened: false, hasGift: true},
+                        {x: 4000, y: 220, width: 40, height: 30, opened: false, hasGift: true},
+                        {x: 4500, y: 170, width: 40, height: 30, opened: false, hasGift: true},
+                        {x: 4980, y: 220, width: 40, height: 30, opened: false, hasGift: true}
+                    ],
+                    secretPassages: [
+                        {x: 250, y: 450, width: 80, height: 10, revealed: false},
+                        {x: 650, y: 420, width: 100, height: 10, revealed: false},
+                        {x: 1050, y: 380, width: 90, height: 10, revealed: false},
+                        {x: 1500, y: 350, width: 110, height: 10, revealed: false},
+                        {x: 2000, y: 320, width: 80, height: 10, revealed: false},
+                        {x: 2500, y: 280, width: 100, height: 10, revealed: false},
+                        {x: 3050, y: 250, width: 90, height: 10, revealed: false},
+                        {x: 3600, y: 220, width: 80, height: 10, revealed: false},
+                        {x: 4100, y: 280, width: 100, height: 10, revealed: false},
+                        {x: 4600, y: 200, width: 90, height: 10, revealed: false}
+                    ],
+                    goombas: [
+                        {x: 150, y: 610, width: 35, height: 35, velocityX: 3, minX: 120, maxX: 200, alive: true},
+                        {x: 300, y: 610, width: 35, height: 35, velocityX: -2.5, minX: 250, maxX: 400, alive: true},
+                        {x: 550, y: 610, width: 35, height: 35, velocityX: 2.2, minX: 500, maxX: 700, alive: true},
+                        {x: 850, y: 610, width: 35, height: 35, velocityX: -2.8, minX: 800, maxX: 1000, alive: true},
+                        {x: 1200, y: 610, width: 35, height: 35, velocityX: 2.5, minX: 1150, maxX: 1350, alive: true},
+                        {x: 1600, y: 610, width: 35, height: 35, velocityX: -2.2, minX: 1550, maxX: 1750, alive: true},
+                        {x: 2050, y: 610, width: 35, height: 35, velocityX: 2.8, minX: 2000, maxX: 2200, alive: true},
+                        {x: 2450, y: 610, width: 35, height: 35, velocityX: -2.5, minX: 2400, maxX: 2600, alive: true},
+                        {x: 2900, y: 610, width: 35, height: 35, velocityX: 2.2, minX: 2850, maxX: 3050, alive: true},
+                        {x: 3400, y: 610, width: 35, height: 35, velocityX: -2.8, minX: 3350, maxX: 3550, alive: true},
+                        {x: 3850, y: 610, width: 35, height: 35, velocityX: 2.5, minX: 3800, maxX: 4000, alive: true},
+                        {x: 4350, y: 610, width: 35, height: 35, velocityX: -2.2, minX: 4300, maxX: 4500, alive: true},
+                        {x: 4850, y: 610, width: 35, height: 35, velocityX: 2.8, minX: 4800, maxX: 5000, alive: true},
+                        {x: 350, y: 440, width: 35, height: 35, velocityX: 2, minX: 300, maxX: 420, alive: true},
+                        {x: 750, y: 460, width: 35, height: 35, velocityX: -2.2, minX: 700, maxX: 840, alive: true},
+                        {x: 1200, y: 410, width: 35, height: 35, velocityX: 1.8, minX: 1150, maxX: 1310, alive: true},
+                        {x: 1700, y: 380, width: 35, height: 35, velocityX: -1.8, minX: 1650, maxX: 1820, alive: true},
+                        {x: 2200, y: 340, width: 35, height: 35, velocityX: 2.2, minX: 2150, maxX: 2330, alive: true},
+                        {x: 2700, y: 310, width: 35, height: 35, velocityX: -1.5, minX: 2650, maxX: 2820, alive: true},
+                        {x: 3250, y: 310, width: 35, height: 35, velocityX: 2.5, minX: 3200, maxX: 3380, alive: true},
+                        {x: 3750, y: 260, width: 35, height: 35, velocityX: -2.2, minX: 3700, maxX: 3850, alive: true},
+                        {x: 4250, y: 280, width: 35, height: 35, velocityX: 1.8, minX: 4200, maxX: 4360, alive: true},
+                        {x: 4750, y: 240, width: 35, height: 35, velocityX: -2.5, minX: 4700, maxX: 4850, alive: true}
+                    ],
+                    spikyEnemies: [
+                        {x: 200, y: 615, width: 30, height: 35, velocityX: 2.2, minX: 170, maxX: 230, alive: true},
+                        {x: 500, y: 615, width: 30, height: 35, velocityX: -2.5, minX: 470, maxX: 530, alive: true},
+                        {x: 850, y: 615, width: 30, height: 35, velocityX: 2.8, minX: 820, maxX: 880, alive: true},
+                        {x: 1250, y: 615, width: 30, height: 35, velocityX: -2.2, minX: 1220, maxX: 1280, alive: true},
+                        {x: 1700, y: 615, width: 30, height: 35, velocityX: 2.5, minX: 1670, maxX: 1730, alive: true},
+                        {x: 2150, y: 615, width: 30, height: 35, velocityX: -2.8, minX: 2120, maxX: 2180, alive: true},
+                        {x: 2600, y: 615, width: 30, height: 35, velocityX: 2.2, minX: 2570, maxX: 2630, alive: true},
+                        {x: 3100, y: 615, width: 30, height: 35, velocityX: -2.5, minX: 3070, maxX: 3130, alive: true},
+                        {x: 3600, y: 615, width: 30, height: 35, velocityX: 2.8, minX: 3570, maxX: 3630, alive: true},
+                        {x: 4100, y: 615, width: 30, height: 35, velocityX: -2.2, minX: 4070, maxX: 4130, alive: true},
+                        {x: 4600, y: 615, width: 30, height: 35, velocityX: 2.5, minX: 4570, maxX: 4630, alive: true},
+                        {x: 400, y: 445, width: 30, height: 35, velocityX: 1.5, minX: 350, maxX: 420, alive: true},
+                        {x: 1000, y: 345, width: 30, height: 35, velocityX: -1.8, minX: 950, maxX: 1050, alive: true},
+                        {x: 1500, y: 315, width: 30, height: 35, velocityX: 2.2, minX: 1450, maxX: 1550, alive: true},
+                        {x: 2000, y: 265, width: 30, height: 35, velocityX: -1.5, minX: 1950, maxX: 2050, alive: true},
+                        {x: 2500, y: 215, width: 30, height: 35, velocityX: 1.8, minX: 2450, maxX: 2550, alive: true},
+                        {x: 3000, y: 245, width: 30, height: 35, velocityX: -2.2, minX: 2950, maxX: 3050, alive: true},
+                        {x: 3550, y: 185, width: 30, height: 35, velocityX: 1.8, minX: 3500, maxX: 3600, alive: true},
+                        {x: 4050, y: 215, width: 30, height: 35, velocityX: -2.5, minX: 4000, maxX: 4100, alive: true},
+                        {x: 4550, y: 165, width: 30, height: 35, velocityX: 2.2, minX: 4500, maxX: 4600, alive: true}
+                    ],
+                    flyingEnemies: [
+                        {x: 250, y: 350, width: 35, height: 30, velocityX: 2.2, minX: 200, maxX: 350, alive: true},
+                        {x: 650, y: 300, width: 35, height: 30, velocityX: -1.8, minX: 600, maxX: 750, alive: true},
+                        {x: 1050, y: 280, width: 35, height: 30, velocityX: 1.5, minX: 1000, maxX: 1150, alive: true},
+                        {x: 1450, y: 320, width: 35, height: 30, velocityX: -2.2, minX: 1400, maxX: 1550, alive: true},
+                        {x: 1850, y: 250, width: 35, height: 30, velocityX: 2.5, minX: 1800, maxX: 1950, alive: true},
+                        {x: 2250, y: 280, width: 35, height: 30, velocityX: -1.8, minX: 2200, maxX: 2350, alive: true},
+                        {x: 2650, y: 220, width: 35, height: 30, velocityX: 2.2, minX: 2600, maxX: 2750, alive: true},
+                        {x: 3050, y: 250, width: 35, height: 30, velocityX: -2.5, minX: 3000, maxX: 3150, alive: true},
+                        {x: 3450, y: 180, width: 35, height: 30, velocityX: 1.8, minX: 3400, maxX: 3550, alive: true},
+                        {x: 3850, y: 200, width: 35, height: 30, velocityX: -2.2, minX: 3800, maxX: 3950, alive: true},
+                        {x: 4300, y: 220, width: 35, height: 30, velocityX: 2.5, minX: 4250, maxX: 4400, alive: true},
+                        {x: 4750, y: 180, width: 35, height: 30, velocityX: -1.8, minX: 4700, maxX: 4850, alive: true}
+                    ],
+                    coins: [
+                        {x: 150, y: 520, collected: false},
+                        {x: 190, y: 520, collected: false},
+                        {x: 350, y: 450, collected: false},
+                        {x: 550, y: 390, collected: false},
+                        {x: 590, y: 390, collected: false},
+                        {x: 750, y: 470, collected: false},
+                        {x: 950, y: 350, collected: false},
+                        {x: 990, y: 350, collected: false},
+                        {x: 1200, y: 420, collected: false},
+                        {x: 1450, y: 320, collected: false},
+                        {x: 1490, y: 320, collected: false},
+                        {x: 1700, y: 390, collected: false},
+                        {x: 1950, y: 270, collected: false},
+                        {x: 1990, y: 270, collected: false},
+                        {x: 2200, y: 350, collected: false},
+                        {x: 2450, y: 220, collected: false},
+                        {x: 2490, y: 220, collected: false},
+                        {x: 2700, y: 320, collected: false},
+                        {x: 2950, y: 250, collected: false},
+                        {x: 2990, y: 250, collected: false},
+                        {x: 3250, y: 320, collected: false},
+                        {x: 3500, y: 190, collected: false},
+                        {x: 3540, y: 190, collected: false},
+                        {x: 3750, y: 270, collected: false},
+                        {x: 4000, y: 220, collected: false},
+                        {x: 4040, y: 220, collected: false},
+                        {x: 4250, y: 290, collected: false},
+                        {x: 4500, y: 170, collected: false},
+                        {x: 4540, y: 170, collected: false},
+                        {x: 4750, y: 250, collected: false},
+                        {x: 4980, y: 220, collected: false}
+                    ],
+                    exitX: 4980,
+                    exitY: 200
+                }
+            ]
+        };
+        
+        // Текущие объекты уровня
+        let platforms = [];
+        let pipes = [];
+        let chests = [];
+        let secretPassages = [];
+        let goombas = [];
+        let spikyEnemies = [];
+        let flyingEnemies = [];
+        let spikes = [];
+        let lava = [];
+        let movingPlatforms = [];
+        let coins = [];
+        let exitPoint = {x: 0, y: 0};
+        let levelWidth = 0;
+        
+        // Управление
+        const keys = {};
+        
+        // Мобильное управление
+        let mobileControls = {
+            left: false,
+            right: false,
+            jump: false,
+            shoot: false
+        };
+        
+        document.addEventListener('keydown', (e) => {
+            keys[e.code] = true;
+            
+            if (waitingForStart) {
+                startGame();
+                return;
+            }
+            
+            if ((e.code === 'Space') && player.onGround && gameRunning) {
+                player.velocityY = player.jumpPower;
+                player.onGround = false;
+            }
+        });
+        
+        document.addEventListener('keyup', (e) => {
+            keys[e.code] = false;
+        });
+        
+        canvas.addEventListener('click', (e) => {
+            if (waitingForStart) {
+                startGame();
+            } else if (gameRunning) {
+                shootBall();
+            }
+        });
+        
+        // Мобильные контролы
+        function setupMobileControls() {
+            const btnLeft = document.getElementById('btnLeft');
+            const btnRight = document.getElementById('btnRight');
+            const btnJump = document.getElementById('btnJump');
+            const btnShoot = document.getElementById('btnShoot');
+            
+            // Левая кнопка
+            btnLeft.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                mobileControls.left = true;
+            });
+            btnLeft.addEventListener('touchend', (e) => {
+                e.preventDefault();
+                mobileControls.left = false;
+            });
+            
+            // Правая кнопка
+            btnRight.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                mobileControls.right = true;
+            });
+            btnRight.addEventListener('touchend', (e) => {
+                e.preventDefault();
+                mobileControls.right = false;
+            });
+            
+            // Кнопка прыжка
+            btnJump.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                if (player.onGround && gameRunning) {
+                    player.velocityY = player.jumpPower;
+                    player.onGround = false;
+                }
+            });
+            
+            // Кнопка стрельбы
+            btnShoot.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                if (gameRunning) {
+                    shootBall();
+                }
+            });
+            
+            // Предотвращение скролла страницы
+            document.addEventListener('touchmove', (e) => {
+                if (e.target.closest('.mobile-controls')) {
+                    e.preventDefault();
+                }
+            }, { passive: false });
+        }
+        
+        // Создание частиц
+        function createParticles(x, y, color, count = 10) {
+            for (let i = 0; i < count; i++) {
+                particles.push({
+                    x: x,
+                    y: y,
+                    velocityX: (Math.random() - 0.5) * 8,
+                    velocityY: (Math.random() - 0.5) * 8,
+                    life: 30 + Math.random() * 20,
+                    color: color,
+                    size: 3 + Math.random() * 4
+                });
+            }
+        }
+        
+        // Показать выбор сложности
+        function showDifficultySelector() {
+            document.getElementById('difficultySelector').style.display = 'block';
+        }
+        
+        // Начать с выбранной сложностью
+        function startWithDifficulty(difficulty) {
+            currentDifficulty = difficulty;
+            document.getElementById('difficultySelector').style.display = 'none';
+            
+            // Установка количества жизней в зависимости от сложности
+            switch(difficulty) {
+                case 'easy':
+                    lives = 3;
+                    maxLevels = 3;
+                    break;
+                case 'normal':
+                    lives = 3;
+                    maxLevels = 3;
+                    break;
+                case 'hard':
+                    lives = 2;
+                    maxLevels = 3;
+                    break;
+                case 'hardcore':
+                    lives = 1;
+                    maxLevels = 1;
+                    break;
+            }
+            
+            updateHearts();
+            document.getElementById('maxLevel').textContent = maxLevels;
+            startGame();
+        }
+        
+        // Начало игры
+        function startGame() {
+            waitingForStart = false;
+            gameRunning = true;
+            startTime = Date.now();
+            loadLevel(currentLevel);
+        }
+        
+        // Загрузка уровня
+        function loadLevel(levelNum) {
+            const levels = difficultyLevels[currentDifficulty];
+            const level = levels[levelNum - 1];
+            
+            levelWidth = level.width;
+            platforms = JSON.parse(JSON.stringify(level.platforms));
+            pipes = JSON.parse(JSON.stringify(level.pipes));
+            chests = JSON.parse(JSON.stringify(level.chests));
+            secretPassages = JSON.parse(JSON.stringify(level.secretPassages));
+            goombas = JSON.parse(JSON.stringify(level.goombas));
+            spikyEnemies = JSON.parse(JSON.stringify(level.spikyEnemies));
+            flyingEnemies = level.flyingEnemies ? JSON.parse(JSON.stringify(level.flyingEnemies)) : [];
+            spikes = level.spikes ? JSON.parse(JSON.stringify(level.spikes)) : [];
+            lava = level.lava ? JSON.parse(JSON.stringify(level.lava)) : [];
+            movingPlatforms = level.movingPlatforms ? JSON.parse(JSON.stringify(level.movingPlatforms)) : [];
+            coins = JSON.parse(JSON.stringify(level.coins));
+            exitPoint = {x: level.exitX, y: level.exitY};
+            
+            // Сброс позиции игрока
+            player.x = 80;
+            player.y = 500;
+            player.velocityX = 0;
+            player.velocityY = 0;
+            player.onGround = false;
+            player.invincible = false;
+            
+            // Сброс камеры
+            camera.x = 0;
+            camera.y = 0;
+            
+            balls = [];
+            particles = [];
+            
+            document.getElementById('level').textContent = levelNum;
+        }
+        
+        // Стрельба шариками
+        function shootBall() {
+            const ballSpeed = 12;
+            let directionX = player.facing === 'right' ? ballSpeed : -ballSpeed;
+            let directionY = 0;
+            
+            balls.push({
+                x: player.x + player.width/2,
+                y: player.y + player.height/2,
+                velocityX: directionX,
+                velocityY: directionY,
+                radius: 8,
+                life: 120
+            });
+        }
+        
+        // Проверка столкновений
+        function checkCollision(rect1, rect2) {
+            return rect1.x < rect2.x + rect2.width &&
+                   rect1.x + rect1.width > rect2.x &&
+                   rect1.y < rect2.y + rect2.height &&
+                   rect1.y + rect1.height > rect2.y;
+        }
+        
+        // Обновление игры
+        function update() {
+            if (!gameRunning || waitingForStart) return;
+            
+            // Обновление времени
+            gameTime = Math.floor((Date.now() - startTime) / 1000);
+            
+            // Горизонтальное движение (клавиатура + мобильные контролы)
+            if (keys['KeyA'] || keys['ArrowLeft'] || mobileControls.left) {
+                player.velocityX = -player.speed;
+                player.facing = 'left';
+            } else if (keys['KeyD'] || keys['ArrowRight'] || mobileControls.right) {
+                player.velocityX = player.speed;
+                player.facing = 'right';
+            } else {
+                player.velocityX *= friction;
+            }
+            
+            // Гравитация
+            player.velocityY += gravity;
+            
+            // Обновление позиции
+            player.x += player.velocityX;
+            player.y += player.velocityY;
+            
+            // Границы уровня
+            if (player.x < 0) player.x = 0;
+            if (player.x + player.width > levelWidth) player.x = levelWidth - player.width;
+            
+            // Обновление камеры
+            camera.x = player.x - canvas.width / 2 + player.width / 2;
+            if (camera.x < 0) camera.x = 0;
+            if (camera.x + canvas.width > levelWidth) camera.x = levelWidth - canvas.width;
+            
+            // Неуязвимость
+            if (player.invincible) {
+                player.invincibleTime--;
+                if (player.invincibleTime <= 0) {
+                    player.invincible = false;
+                }
+            }
+            
+            // Обновление движущихся платформ
+            for (let platform of movingPlatforms) {
+                platform.x += platform.velocityX;
+                if (platform.x <= platform.minX || platform.x >= platform.maxX) {
+                    platform.velocityX *= -1;
+                }
+            }
+            
+            // Столкновения с платформами
+            player.onGround = false;
+            for (let platform of platforms) {
+                if (checkCollision(player, platform)) {
+                    if (player.velocityY > 0 && player.y < platform.y) {
+                        player.y = platform.y - player.height;
+                        player.velocityY = 0;
+                        player.onGround = true;
+                    }
+                }
+            }
+            
+            // Столкновения с движущимися платформами
+            for (let platform of movingPlatforms) {
+                if (checkCollision(player, platform)) {
+                    if (player.velocityY > 0 && player.y < platform.y) {
+                        player.y = platform.y - player.height;
+                        player.velocityY = 0;
+                        player.onGround = true;
+                        player.x += platform.velocityX;
+                    }
+                }
+            }
+            
+            // Столкновения с трубами
+            for (let pipe of pipes) {
+                if (checkCollision(player, pipe)) {
+                    if (player.velocityY > 0 && player.y < pipe.y) {
+                        player.y = pipe.y - player.height;
+                        player.velocityY = 0;
+                        player.onGround = true;
+                    }
+                }
+            }
+            
+            // Столкновения с тайными проходами
+            for (let passage of secretPassages) {
+                if (passage.revealed && checkCollision(player, passage)) {
+                    if (player.velocityY > 0 && player.y < passage.y) {
+                        player.y = passage.y - player.height;
+                        player.velocityY = 0;
+                        player.onGround = true;
+                    }
+                }
+            }
+            
+            // Столкновения с шипами
+            for (let spike of spikes) {
+                if (checkCollision(player, spike) && !player.invincible) {
+                    lives--;
+                    createParticles(player.x + player.width/2, player.y + player.height/2, '#FF0000', 20);
+                    player.invincible = true;
+                    player.invincibleTime = 60;
+                    updateHearts();
+                    
+                    if (lives <= 0) {
+                        gameOver();
+                    }
+                }
+            }
+            
+            // Столкновения с лавой
+            for (let lavaPool of lava) {
+                if (checkCollision(player, lavaPool) && !player.invincible) {
+                    lives--;
+                    createParticles(player.x + player.width/2, player.y + player.height/2, '#FF4500', 25);
+                    player.invincible = true;
+                    player.invincibleTime = 60;
+                    updateHearts();
+                    
+                    if (lives <= 0) {
+                        gameOver();
+                    }
+                }
+            }
+            
+            // Обновление шариков
+            for (let i = balls.length - 1; i >= 0; i--) {
+                let ball = balls[i];
+                ball.x += ball.velocityX;
+                ball.y += ball.velocityY;
+                ball.life--;
+                
+                if (ball.life <= 0 || ball.x < camera.x - 50 || ball.x > camera.x + canvas.width + 50) {
+                    balls.splice(i, 1);
+                    continue;
+                }
+                
+                let ballHit = false;
+                
+                // Столкновение со всеми врагами
+                for (let goomba of goombas) {
+                    if (goomba.alive && !ballHit) {
+                        const enemyRect = {x: goomba.x, y: goomba.y, width: goomba.width, height: goomba.height};
+                        const ballRect = {x: ball.x - ball.radius, y: ball.y - ball.radius, 
+                                         width: ball.radius * 2, height: ball.radius * 2};
+                        
+                        if (checkCollision(ballRect, enemyRect)) {
+                            goomba.alive = false;
+                            createParticles(goomba.x + goomba.width/2, goomba.y + goomba.height/2, '#8B4513', 15);
+                            ballHit = true;
+                            score += 15;
+                            document.getElementById('score').textContent = score;
+                            break;
+                        }
+                    }
+                }
+                
+                if (!ballHit) {
+                    for (let enemy of spikyEnemies) {
+                        if (enemy.alive && !ballHit) {
+                            const enemyRect = {x: enemy.x, y: enemy.y, width: enemy.width, height: enemy.height};
+                            const ballRect = {x: ball.x - ball.radius, y: ball.y - ball.radius, 
+                                             width: ball.radius * 2, height: ball.radius * 2};
+                            
+                            if (checkCollision(ballRect, enemyRect)) {
+                                enemy.alive = false;
+                                createParticles(enemy.x + enemy.width/2, enemy.y + enemy.height/2, '#FF0000', 15);
+                                ballHit = true;
+                                score += 20;
+                                document.getElementById('score').textContent = score;
+                                break;
+                            }
+                        }
+                    }
+                }
+                
+                if (!ballHit) {
+                    for (let enemy of flyingEnemies) {
+                        if (enemy.alive && !ballHit) {
+                            const enemyRect = {x: enemy.x, y: enemy.y, width: enemy.width, height: enemy.height};
+                            const ballRect = {x: ball.x - ball.radius, y: ball.y - ball.radius, 
+                                             width: ball.radius * 2, height: ball.radius * 2};
+                            
+                            if (checkCollision(ballRect, enemyRect)) {
+                                enemy.alive = false;
+                                createParticles(enemy.x + enemy.width/2, enemy.y + enemy.height/2, '#9370DB', 15);
+                                ballHit = true;
+                                score += 25;
+                                document.getElementById('score').textContent = score;
+                                break;
+                            }
+                        }
+                    }
+                }
+                
+                if (ballHit) {
+                    balls.splice(i, 1);
+                }
+            }
+            
+            // Движение и логика обычных врагов
+            for (let goomba of goombas) {
+                if (!goomba.alive) continue;
+                
+                goomba.x += goomba.velocityX;
+                
+                if (goomba.x <= goomba.minX || goomba.x >= goomba.maxX) {
+                    goomba.velocityX *= -1;
+                }
+                
+                if (checkCollision(player, goomba) && !player.invincible) {
+                    if (player.velocityY > 0 && player.y + player.height < goomba.y + goomba.height/2) {
+                        goomba.alive = false;
+                        createParticles(goomba.x + goomba.width/2, goomba.y + goomba.height/2, '#8B4513', 12);
+                        player.velocityY = -8;
+                        score += 15;
+                        document.getElementById('score').textContent = score;
+                    } else {
+                        lives--;
+                        createParticles(player.x + player.width/2, player.y + player.height/2, '#FF0000', 20);
+                        player.invincible = true;
+                        player.invincibleTime = 60;
+                        updateHearts();
+                        
+                        if (lives <= 0) {
+                            gameOver();
+                        }
+                    }
+                }
+            }
+            
+            // Движение и логика шипастых врагов
+            for (let enemy of spikyEnemies) {
+                if (!enemy.alive) continue;
+                
+                enemy.x += enemy.velocityX;
+                
+                if (enemy.x <= enemy.minX || enemy.x >= enemy.maxX) {
+                    enemy.velocityX *= -1;
+                }
+                
+                if (checkCollision(player, enemy) && !player.invincible) {
+                    lives--;
+                    createParticles(player.x + player.width/2, player.y + player.height/2, '#FF0000', 20);
+                    player.invincible = true;
+                    player.invincibleTime = 60;
+                    updateHearts();
+                    
+                    if (lives <= 0) {
+                        gameOver();
+                    }
+                }
+            }
+            
+            // Движение и логика летающих врагов
+            for (let enemy of flyingEnemies) {
+                if (!enemy.alive) continue;
+                
+                enemy.x += enemy.velocityX;
+                
+                if (enemy.x <= enemy.minX || enemy.x >= enemy.maxX) {
+                    enemy.velocityX *= -1;
+                }
+                
+                if (checkCollision(player, enemy) && !player.invincible) {
+                    lives--;
+                    createParticles(player.x + player.width/2, player.y + player.height/2, '#FF0000', 20);
+                    player.invincible = true;
+                    player.invincibleTime = 60;
+                    updateHearts();
+                    
+                    if (lives <= 0) {
+                        gameOver();
+                    }
+                }
+            }
+            
+            // Сбор монет
+            for (let coin of coins) {
+                if (!coin.collected) {
+                    const coinRect = {x: coin.x - 12, y: coin.y - 12, width: 24, height: 24};
+                    if (checkCollision(player, coinRect)) {
+                        coin.collected = true;
+                        createParticles(coin.x, coin.y, '#FFD700', 8);
+                        score += 10;
+                        document.getElementById('score').textContent = score;
+                    }
+                }
+            }
+            
+            // Открытие сундуков
+            for (let chest of chests) {
+                if (!chest.opened && chest.hasGift) {
+                    if (checkCollision(player, chest)) {
+                        chest.opened = true;
+                        createParticles(chest.x + chest.width/2, chest.y + chest.height/2, '#FFD700', 25);
+                        gifts++;
+                        score += 50;
+                        document.getElementById('score').textContent = score;
+                        document.getElementById('gifts').textContent = gifts;
+                    }
+                }
+            }
+            
+            // Обнаружение тайных проходов
+            for (let passage of secretPassages) {
+                const distToPlayer = Math.abs(player.x - passage.x) + Math.abs(player.y - passage.y);
+                if (distToPlayer < 100) {
+                    passage.revealed = true;
+                }
+            }
+            
+            // Проверка достижения выхода
+            const exitRect = {x: exitPoint.x - 30, y: exitPoint.y - 50, width: 60, height: 100};
+            if (checkCollision(player, exitRect)) {
+                nextLevel();
+            }
+            
+            // Падение за пределы экрана
+            if (player.y > canvas.height + 100) {
+                lives--;
+                createParticles(player.x + player.width/2, canvas.height, '#FF0000', 20);
+                updateHearts();
+                
+                if (lives <= 0) {
+                    gameOver();
+                } else {
+                    respawnPlayer();
+                }
+            }
+            
+            // Обновление частиц
+            for (let i = particles.length - 1; i >= 0; i--) {
+                let p = particles[i];
+                p.x += p.velocityX;
+                p.y += p.velocityY;
+                p.velocityY += 0.3;
+                p.life--;
+                
+                if (p.life <= 0) {
+                    particles.splice(i, 1);
+                }
+            }
+        }
+        
+        // Следующий уровень
+        function nextLevel() {
+            if (currentLevel < maxLevels) {
+                currentLevel++;
+                loadLevel(currentLevel);
+            } else {
+                victory();
+            }
+        }
+        
+        // Обновление отображения сердец
+        function updateHearts() {
+            const heartsElement = document.getElementById('hearts');
+            let heartsText = '';
+            for (let i = 0; i < lives; i++) {
+                heartsText += '❤️';
+            }
+            heartsElement.textContent = heartsText;
+        }
+        
+        // Возрождение игрока
+        function respawnPlayer() {
+            player.x = 80;
+            player.y = 500;
+            player.velocityX = 0;
+            player.velocityY = 0;
+            player.invincible = true;
+            player.invincibleTime = 90;
+            camera.x = 0;
+        }
+        
+        // Отрисовка
+        function draw() {
+            // Небо с градиентом
+            const skyGradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            skyGradient.addColorStop(0, '#87CEEB');
+            skyGradient.addColorStop(0.7, '#E0F6FF');
+            skyGradient.addColorStop(1, '#FFF8DC');
+            ctx.fillStyle = skyGradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Облака
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+            for (let cloud of clouds) {
+                let cloudX = cloud.x - camera.x * 0.3;
+                if (cloudX < -100) cloudX += canvas.width + 200;
+                if (cloudX > canvas.width + 100) cloudX -= canvas.width + 200;
+                
+                ctx.beginPath();
+                ctx.arc(cloudX, cloud.y, cloud.size, 0, Math.PI * 2);
+                ctx.arc(cloudX + cloud.size * 0.7, cloud.y - cloud.size * 0.3, cloud.size * 0.8, 0, Math.PI * 2);
+                ctx.arc(cloudX - cloud.size * 0.7, cloud.y - cloud.size * 0.2, cloud.size * 0.7, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            
+            // Солнце
+            ctx.fillStyle = '#FFD700';
+            ctx.beginPath();
+            ctx.arc(900 - camera.x * 0.1, 80, 50, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Лучи солнца
+            ctx.strokeStyle = '#FFA500';
+            ctx.lineWidth = 3;
+            for (let i = 0; i < 12; i++) {
+                const angle = (i * Math.PI * 2) / 12;
+                const sunX = 900 - camera.x * 0.1;
+                const x1 = sunX + Math.cos(angle) * 55;
+                const y1 = 80 + Math.sin(angle) * 55;
+                const x2 = sunX + Math.cos(angle) * 75;
+                const y2 = 80 + Math.sin(angle) * 75;
+                ctx.beginPath();
+                ctx.moveTo(x1, y1);
+                ctx.lineTo(x2, y2);
+                ctx.stroke();
+            }
+            
+            if (waitingForStart) {
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                
+                ctx.fillStyle = '#FFD700';
+                ctx.font = 'bold 64px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText('СУПЕР ПЛАТФОРМЕР', canvas.width / 2, canvas.height / 2 - 80);
+                
+                ctx.fillStyle = '#FFF';
+                ctx.font = '32px Arial';
+                ctx.fillText('Нажмите любую кнопку или кликните', canvas.width / 2, canvas.height / 2);
+                ctx.fillText('чтобы начать игру!', canvas.width / 2, canvas.height / 2 + 50);
+                
+                ctx.fillStyle = '#00FF00';
+                ctx.font = '24px Arial';
+                ctx.fillText('WASD - Движение | Пробел - Прыжок | ЛКМ - Стрельба', canvas.width / 2, canvas.height / 2 + 120);
+                
+                return;
+            }
+            
+            ctx.save();
+            ctx.translate(-camera.x, -camera.y);
+            
+            // Декорации
+            ctx.fillStyle = 'rgba(100, 149, 237, 0.3)';
+            for (let i = 0; i < levelWidth; i += 300) {
+                ctx.beginPath();
+                ctx.moveTo(i, 650);
+                ctx.lineTo(i + 150, 400);
+                ctx.lineTo(i + 300, 650);
+                ctx.fill();
+            }
+            
+            // Платформы
+            for (let platform of platforms) {
+                if (platform.type === 'ground') {
+                    ctx.fillStyle = '#8B4513';
+                    ctx.fillRect(platform.x, platform.y, platform.width, platform.height);
+                    ctx.fillStyle = '#228B22';
+                    ctx.fillRect(platform.x, platform.y, platform.width, 8);
+                    ctx.fillStyle = '#32CD32';
+                    for (let i = 0; i < platform.width; i += 15) {
+                        ctx.fillRect(platform.x + i, platform.y - 3, 8, 5);
+                    }
+                } else {
+                    ctx.fillStyle = '#CD853F';
+                    ctx.fillRect(platform.x, platform.y, platform.width, platform.height);
+                    ctx.strokeStyle = '#8B4513';
+                    ctx.lineWidth = 2;
+                    ctx.strokeRect(platform.x, platform.y, platform.width, platform.height);
+                    ctx.strokeStyle = '#A0522D';
+                    ctx.lineWidth = 1;
+                    for (let i = 0; i < platform.width; i += 30) {
+                        ctx.beginPath();
+                        ctx.moveTo(platform.x + i, platform.y);
+                        ctx.lineTo(platform.x + i, platform.y + platform.height);
+                        ctx.stroke();
+                    }
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+                    ctx.fillRect(platform.x, platform.y, platform.width, 3);
+                }
+            }
+            
+            // Движущиеся платформы
+            for (let platform of movingPlatforms) {
+                ctx.fillStyle = '#8B7355';
+                ctx.fillRect(platform.x, platform.y, platform.width, platform.height);
+                ctx.strokeStyle = '#654321';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(platform.x, platform.y, platform.width, platform.height);
+                
+                ctx.fillStyle = '#FFD700';
+                ctx.font = '16px Arial';
+                ctx.textAlign = 'center';
+                if (platform.velocityX > 0) {
+                    ctx.fillText('→', platform.x + platform.width/2, platform.y + 15);
+                } else {
+                    ctx.fillText('←', platform.x + platform.width/2, platform.y + 15);
+                }
+            }
+            
+            // Трубы
+            for (let pipe of pipes) {
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.2)';
+                ctx.fillRect(pipe.x + 5, pipe.y + 5, pipe.width, pipe.height);
+                
+                const pipeGradient = ctx.createLinearGradient(pipe.x, pipe.y, pipe.x + pipe.width, pipe.y);
+                pipeGradient.addColorStop(0, '#00AA00');
+                pipeGradient.addColorStop(0.5, '#00CC00');
+                pipeGradient.addColorStop(1, '#008800');
+                ctx.fillStyle = pipeGradient;
+                ctx.fillRect(pipe.x, pipe.y, pipe.width, pipe.height);
+                
+                ctx.fillStyle = '#00CC00';
+                ctx.fillRect(pipe.x - 5, pipe.y, pipe.width + 10, 20);
+                
+                ctx.strokeStyle = '#006600';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(pipe.x - 5, pipe.y, pipe.width + 10, 20);
+                
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+                ctx.fillRect(pipe.x + 5, pipe.y + 5, 8, pipe.height - 10);
+            }
+            
+            // Шипы
+            for (let spike of spikes) {
+                ctx.fillStyle = '#C0C0C0';
+                for (let i = 0; i < spike.width; i += 15) {
+                    ctx.beginPath();
+                    ctx.moveTo(spike.x + i, spike.y + spike.height);
+                    ctx.lineTo(spike.x + i + 7, spike.y);
+                    ctx.lineTo(spike.x + i + 15, spike.y + spike.height);
+                    ctx.fill();
+                }
+            }
+            
+            // Лава
+            for (let lavaPool of lava) {
+                const lavaGradient = ctx.createLinearGradient(lavaPool.x, lavaPool.y, lavaPool.x, lavaPool.y + lavaPool.height);
+                lavaGradient.addColorStop(0, '#FF4500');
+                lavaGradient.addColorStop(0.5, '#FF6347');
+                lavaGradient.addColorStop(1, '#FF0000');
+                ctx.fillStyle = lavaGradient;
+                ctx.fillRect(lavaPool.x, lavaPool.y, lavaPool.width, lavaPool.height);
+                
+                ctx.fillStyle = 'rgba(255, 200, 0, 0.6)';
+                for (let i = 0; i < 3; i++) {
+                    const bubbleX = lavaPool.x + Math.random() * lavaPool.width;
+                    const bubbleY = lavaPool.y + Math.random() * lavaPool.height;
+                    ctx.beginPath();
+                    ctx.arc(bubbleX, bubbleY, 3, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+            
+            // Тайные проходы
+            for (let passage of secretPassages) {
+                if (passage.revealed) {
+                    ctx.fillStyle = 'rgba(255, 215, 0, 0.6)';
+                    ctx.fillRect(passage.x, passage.y, passage.width, passage.height);
+                    ctx.strokeStyle = '#FFD700';
+                    ctx.lineWidth = 2;
+                    ctx.strokeRect(passage.x, passage.y, passage.width, passage.height);
+                    ctx.fillStyle = 'rgba(255, 255, 0, 0.5)';
+                    for (let i = 0; i < 5; i++) {
+                        ctx.beginPath();
+                        ctx.arc(passage.x + Math.random() * passage.width, 
+                               passage.y + Math.random() * passage.height, 2, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+            }
+            
+            // Сундуки
+            for (let chest of chests) {
+                if (chest.hasGift) {
+                    ctx.fillStyle = 'rgba(0, 0, 0, 0.2)';
+                    ctx.fillRect(chest.x + 3, chest.y + 3, chest.width, chest.height);
+                    
+                    const chestGradient = ctx.createLinearGradient(chest.x, chest.y, chest.x, chest.y + chest.height);
+                    chestGradient.addColorStop(0, '#A0522D');
+                    chestGradient.addColorStop(1, '#8B4513');
+                    ctx.fillStyle = chestGradient;
+                    ctx.fillRect(chest.x, chest.y, chest.width, chest.height);
+                    
+                    if (!chest.opened) {
+                        ctx.fillStyle = '#CD853F';
+                        ctx.fillRect(chest.x, chest.y, chest.width, 10);
+                        ctx.fillStyle = '#FFD700';
+                        ctx.fillRect(chest.x + chest.width/2 - 5, chest.y + 3, 10, 8);
+                        ctx.fillStyle = '#FFF';
+                        ctx.fillRect(chest.x + chest.width/2 - 3, chest.y + 4, 3, 3);
+                    } else {
+                        ctx.fillStyle = '#654321';
+                        ctx.fillRect(chest.x, chest.y + 10, chest.width, chest.height - 10);
+                        ctx.fillStyle = 'rgba(255, 215, 0, 0.6)';
+                        ctx.fillRect(chest.x + 5, chest.y + 5, chest.width - 10, 15);
+                        ctx.strokeStyle = 'rgba(255, 215, 0, 0.4)';
+                        ctx.lineWidth = 2;
+                        for (let i = 0; i < 6; i++) {
+                            const angle = (i * Math.PI) / 3;
+                            ctx.beginPath();
+                            ctx.moveTo(chest.x + chest.width/2, chest.y + 10);
+                            ctx.lineTo(chest.x + chest.width/2 + Math.cos(angle) * 30, 
+                                      chest.y + 10 + Math.sin(angle) * 30);
+                            ctx.stroke();
+                        }
+                    }
+                }
+            }
+            
+            // Монеты
+            for (let coin of coins) {
+                if (!coin.collected) {
+                    const wobble = Math.sin(Date.now() / 200) * 2;
+                    ctx.fillStyle = 'rgba(0, 0, 0, 0.2)';
+                    ctx.beginPath();
+                    ctx.ellipse(coin.x + 2, coin.y + 2, 12, 10, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = '#FFD700';
+                    ctx.beginPath();
+                    ctx.ellipse(coin.x, coin.y + wobble, 12, 10, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = '#FFF';
+                    ctx.beginPath();
+                    ctx.ellipse(coin.x - 4, coin.y - 4 + wobble, 4, 3, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = '#FFA500';
+                    ctx.font = 'bold 14px Arial';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('$', coin.x, coin.y + 5 + wobble);
+                }
+            }
+            
+            // Выход
+            ctx.fillStyle = '#C0C0C0';
+            ctx.fillRect(exitPoint.x - 5, exitPoint.y - 50, 10, 100);
+            const flagWave = Math.sin(Date.now() / 300) * 5;
+            ctx.fillStyle = '#FF0000';
+            ctx.beginPath();
+            ctx.moveTo(exitPoint.x, exitPoint.y - 50);
+            ctx.lineTo(exitPoint.x + 40 + flagWave, exitPoint.y - 30);
+            ctx.lineTo(exitPoint.x, exitPoint.y - 10);
+            ctx.fill();
+            ctx.fillStyle = '#FFD700';
+            ctx.font = '20px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText('★', exitPoint.x + 15 + flagWave/2, exitPoint.y - 25);
+            
+            // Обычные враги
+            for (let goomba of goombas) {
+                if (goomba.alive) {
+                    ctx.fillStyle = 'rgba(0, 0, 0, 0.2)';
+                    ctx.beginPath();
+                    ctx.ellipse(goomba.x + goomba.width/2 + 2, goomba.y + goomba.height - 2, 
+                               goomba.width/2, 8, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    const goombaGradient = ctx.createRadialGradient(
+                        goomba.x + goomba.width/2, goomba.y + goomba.height/3, 0,
+                        goomba.x + goomba.width/2, goomba.y + goomba.height/2, goomba.width/2
+                    );
+                    goombaGradient.addColorStop(0, '#A0522D');
+                    goombaGradient.addColorStop(1, '#8B4513');
+                    ctx.fillStyle = goombaGradient;
+                    ctx.beginPath();
+                    ctx.arc(goomba.x + goomba.width/2, goomba.y + goomba.height/2, goomba.width/2, 0, Math.PI, true);
+                    ctx.fill();
+                    
+                    ctx.fillStyle = '#DEB887';
+                    ctx.fillRect(goomba.x + 8, goomba.y + goomba.height/2, goomba.width - 16, goomba.height/2);
+                    ctx.fillStyle = '#fff';
+                    ctx.fillRect(goomba.x + 8, goomba.y + 10, 8, 8);
+                    ctx.fillRect(goomba.x + 19, goomba.y + 10, 8, 8);
+                    ctx.fillStyle = '#000';
+                    ctx.fillRect(goomba.x + 10, goomba.y + 12, 4, 4);
+                    ctx.fillRect(goomba.x + 21, goomba.y + 12, 4, 4);
+                    ctx.strokeStyle = '#000';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.moveTo(goomba.x + 7, goomba.y + 8);
+                    ctx.lineTo(goomba.x + 15, goomba.y + 11);
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.moveTo(goomba.x + 28, goomba.y + 8);
+                    ctx.lineTo(goomba.x + 20, goomba.y + 11);
+                    ctx.stroke();
+                }
+            }
+            
+            // Шипастые враги
+            for (let enemy of spikyEnemies) {
+                if (enemy.alive) {
+                    ctx.fillStyle = 'rgba(0, 0, 0, 0.2)';
+                    ctx.fillRect(enemy.x + 2, enemy.y + enemy.height - 2, enemy.width, 8);
+                    
+                    const enemyGradient = ctx.createLinearGradient(enemy.x, enemy.y, enemy.x, enemy.y + enemy.height);
+                    enemyGradient.addColorStop(0, '#A00000');
+                    enemyGradient.addColorStop(1, '#8B0000');
+                    ctx.fillStyle = enemyGradient;
+                    ctx.fillRect(enemy.x, enemy.y, enemy.width, enemy.height);
+                    
+                    ctx.fillStyle = '#FF0000';
+                    for (let i = 0; i < 4; i++) {
+                        ctx.beginPath();
+                        ctx.moveTo(enemy.x + i * 8, enemy.y);
+                        ctx.lineTo(enemy.x + i * 8 + 4, enemy.y - 8);
+                        ctx.lineTo(enemy.x + i * 8 + 8, enemy.y);
+                        ctx.fill();
+                    }
+                    
+                    ctx.fillStyle = '#FFFF00';
+                    ctx.fillRect(enemy.x + 5, enemy.y + 10, 7, 7);
+                    ctx.fillRect(enemy.x + 18, enemy.y + 10, 7, 7);
+                    ctx.fillStyle = '#000';
+                    ctx.fillRect(enemy.x + 7, enemy.y + 12, 3, 3);
+                    ctx.fillRect(enemy.x + 20, enemy.y + 12, 3, 3);
+                    ctx.strokeStyle = '#000';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.moveTo(enemy.x + 5, enemy.y + 20);
+                    ctx.lineTo(enemy.x + 12, enemy.y + 23);
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.moveTo(enemy.x + 25, enemy.y + 20);
+                    ctx.lineTo(enemy.x + 18, enemy.y + 23);
+                    ctx.stroke();
+                }
+            }
+            
+            // Летающие враги
+            for (let enemy of flyingEnemies) {
+                if (enemy.alive) {
+                    const wingFlap = Math.sin(Date.now() / 100) * 5;
+                    ctx.fillStyle = '#DDA0DD';
+                    ctx.beginPath();
+                    ctx.ellipse(enemy.x - 5, enemy.y + enemy.height/2 + wingFlap, 10, 5, -0.3, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.beginPath();
+                    ctx.ellipse(enemy.x + enemy.width + 5, enemy.y + enemy.height/2 + wingFlap, 10, 5, 0.3, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    ctx.fillStyle = '#9370DB';
+                    ctx.beginPath();
+                    ctx.arc(enemy.x + enemy.width/2, enemy.y + enemy.height/2, enemy.width/2, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    ctx.fillStyle = '#FFF';
+                    ctx.fillRect(enemy.x + 8, enemy.y + 8, 7, 7);
+                    ctx.fillRect(enemy.x + 20, enemy.y + 8, 7, 7);
+                    ctx.fillStyle = '#000';
+                    ctx.fillRect(enemy.x + 10, enemy.y + 10, 3, 3);
+                    ctx.fillRect(enemy.x + 22, enemy.y + 10, 3, 3);
+                }
+            }
+            
+            // Шарики
+            for (let ball of balls) {
+                ctx.shadowBlur = 15;
+                ctx.shadowColor = '#00BFFF';
+                const ballGradient = ctx.createRadialGradient(ball.x - 2, ball.y - 2, 0, ball.x, ball.y, ball.radius);
+                ballGradient.addColorStop(0, '#FFFFFF');
+                ballGradient.addColorStop(0.5, '#00BFFF');
+                ballGradient.addColorStop(1, '#0066CC');
+                ctx.fillStyle = ballGradient;
+                ctx.beginPath();
+                ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = 'rgba(0, 191, 255, 0.5)';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(ball.x, ball.y);
+                ctx.lineTo(ball.x - ball.velocityX * 2, ball.y - ball.velocityY * 2);
+                ctx.stroke();
+                ctx.shadowBlur = 0;
+            }
+            
+            // Игрок
+            if (!player.invincible || Math.floor(Date.now() / 100) % 2 === 0) {
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.2)';
+                ctx.beginPath();
+                ctx.ellipse(player.x + player.width/2 + 2, player.y + player.height - 2, 
+                           player.width/2, 8, 0, 0, Math.PI * 2);
+                ctx.fill();
+                
+                const shirtGradient = ctx.createLinearGradient(player.x, player.y, player.x, player.y + player.height);
+                shirtGradient.addColorStop(0, '#FF0000');
+                shirtGradient.addColorStop(1, '#CC0000');
+                ctx.fillStyle = shirtGradient;
+                ctx.fillRect(player.x, player.y, player.width, player.height);
+                
+                ctx.fillStyle = '#0000FF';
+                ctx.fillRect(player.x + 5, player.y + 30, player.width - 10, 20);
+                ctx.fillStyle = '#FFD700';
+                ctx.beginPath();
+                ctx.arc(player.x + 12, player.y + 35, 3, 0, Math.PI * 2);
+                ctx.arc(player.x + 28, player.y + 35, 3, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#FFDBAC';
+                ctx.fillRect(player.x + 5, player.y + 5, player.width - 10, 25);
+                ctx.fillStyle = '#FF0000';
+                ctx.fillRect(player.x + 3, player.y, player.width - 6, 12);
+                ctx.fillRect(player.x + 3, player.y + 10, player.width - 2, 5);
+                ctx.fillStyle = '#FFF';
+                ctx.font = 'bold 10px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText('M', player.x + player.width/2, player.y + 9);
+                ctx.fillStyle = '#000';
+                ctx.fillRect(player.x + 10, player.y + 22, 20, 4);
+                ctx.fillStyle = '#000';
+                if (player.facing === 'right') {
+                    ctx.fillRect(player.x + 22, player.y + 14, 5, 6);
+                } else {
+                    ctx.fillRect(player.x + 13, player.y + 14, 5, 6);
+                }
+            }
+            
+            // Частицы
+            for (let p of particles) {
+                ctx.fillStyle = p.color;
+                ctx.globalAlpha = p.life / 50;
+                ctx.fillRect(p.x, p.y, p.size, p.size);
+            }
+            ctx.globalAlpha = 1;
+            
+            ctx.restore();
+            
+            // Индикатор прогресса
+            const progressWidth = 200;
+            const progressHeight = 10;
+            const progressX = canvas.width / 2 - progressWidth / 2;
+            const progressY = 10;
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+            ctx.fillRect(progressX, progressY, progressWidth, progressHeight);
+            const progress = (player.x / levelWidth) * progressWidth;
+            ctx.fillStyle = '#00FF00';
+            ctx.fillRect(progressX, progressY, progress, progressHeight);
+            ctx.strokeStyle = '#FFF';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(progressX, progressY, progressWidth, progressHeight);
+            
+            // Время
+            ctx.fillStyle = '#FFF';
+            ctx.font = '20px Arial';
+            ctx.textAlign = 'left';
+            ctx.fillText(`Время: ${gameTime}s`, 10, 30);
+        }
+        
+        // Конец игры
+        function gameOver() {
+            gameRunning = false;
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            ctx.fillStyle = '#FF0000';
+            ctx.font = 'bold 56px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText('GAME OVER', canvas.width / 2, canvas.height / 2 - 30);
+            
+            ctx.fillStyle = '#FFD700';
+            ctx.font = '28px Arial';
+            ctx.fillText(`Финальный счёт: ${score}`, canvas.width / 2, canvas.height / 2 + 20);
+            ctx.fillText(`Подарки собраны: ${gifts}`, canvas.width / 2, canvas.height / 2 + 60);
+            ctx.fillText(`Время игры: ${gameTime}s`, canvas.width / 2, canvas.height / 2 + 100);
+            ctx.fillText(`Достигнут уровень: ${currentLevel}`, canvas.width / 2, canvas.height / 2 + 140);
+            ctx.fillText(`Сложность: ${currentDifficulty.toUpperCase()}`, canvas.width / 2, canvas.height / 2 + 180);
+        }
+        
+        // Победа
+        function victory() {
+            gameRunning = false;
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            ctx.fillStyle = '#FFD700';
+            ctx.font = 'bold 56px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText('ПОБЕДА!', canvas.width / 2, canvas.height / 2 - 50);
+            
+            ctx.fillStyle = '#00FF00';
+            ctx.font = '32px Arial';
+            ctx.fillText('Вы прошли все уровни!', canvas.width / 2, canvas.height / 2);
+            
+            ctx.fillStyle = '#FFF';
+            ctx.font = '24px Arial';
+            ctx.fillText(`Финальный счёт: ${score}`, canvas.width / 2, canvas.height / 2 + 50);
+            ctx.fillText(`Подарки собраны: ${gifts}`, canvas.width / 2, canvas.height / 2 + 90);
+            ctx.fillText(`Время игры: ${gameTime}s`, canvas.width / 2, canvas.height / 2 + 130);
+            ctx.fillText(`Сложность: ${currentDifficulty.toUpperCase()}`, canvas.width / 2, canvas.height / 2 + 170);
+        }
+        
+        // Перезапуск игры
+        function restartGame() {
+            score = 0;
+            gifts = 0;
+            currentLevel = 1;
+            gameTime = 0;
+            gameRunning = false;
+            waitingForStart = true;
+            balls = [];
+            particles = [];
+            
+            player.x = 80;
+            player.y = 500;
+            player.velocityX = 0;
+            player.velocityY = 0;
+            player.onGround = false;
+            player.invincible = false;
+            
+            camera.x = 0;
+            camera.y = 0;
+            
+            // Восстановить жизни согласно сложности
+            switch(currentDifficulty) {
+                case 'easy':
+                case 'normal':
+                    lives = 3;
+                    break;
+                case 'hard':
+                    lives = 2;
+                    break;
+                case 'hardcore':
+                    lives = 1;
+                    break;
+            }
+            
+            updateHearts();
+            document.getElementById('score').textContent = score;
+            document.getElementById('gifts').textContent = gifts;
+            document.getElementById('level').textContent = currentLevel;
+        }
+        
+        // Игровой цикл
+        function gameLoop() {
+            update();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+        
+        // Инициализация
+        setupMobileControls();
+        updateHearts();
+        document.getElementById('maxLevel').textContent = maxLevels;
+        gameLoop();
+    </script>
+</body>
+</html>
